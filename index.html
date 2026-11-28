@@ -986,6 +986,9 @@ body.dark .cat-btn-ghost { color:var(--vault-text, var(--vault-light)); }
 .cat-grupo.fechado .cat-corpo { grid-template-rows:0fr; opacity:0; }
 .colapsa { display:grid; grid-template-rows:1fr; opacity:1; transition:grid-template-rows .42s cubic-bezier(.34,1.2,.64,1), opacity .3s ease; }
 .colapsa.fechado { grid-template-rows:0fr; opacity:0; }
+.colapsa { flex-basis:100%; width:100%; }
+.income-row-compact .colapsa { margin-top:8px; }
+.income-row-compact .colapsa.fechado { margin-top:0; }
 .colapsa > div { min-height:0; overflow:hidden; }
 .seta { background:none; border:none; font-weight:800; font-size:16px; cursor:pointer; color:var(--ink); transform:rotate(0deg); transition:transform .42s cubic-bezier(.34,1.56,.64,1); padding:0 4px; }
 .seta.aberta { transform:rotate(180deg); }
@@ -8147,8 +8150,7 @@ function renderEarningsList(items, emptyMsg){
     // personalizadas) não têm desconto, então líquido === bruto e a linha
     // extra seria redundante (omitida nesse caso).
     return `
-    <div>
-    <div class="income-row-compact">
+    <div class="income-row-compact" style="flex-wrap:wrap;">
       ${platformBadge(it.platform)}
       <div style="flex:1">
         <div class="income-name">${escapeHtml(platformLabel(it.platform))}</div>
@@ -8159,7 +8161,7 @@ function renderEarningsList(items, emptyMsg){
         ${botaoHistorico('ganho|' + it.id)}
       </div>
       <div class="bill-delete" onclick="removeEarning('${it.id}')">✕</div>
-    </div>${caixaHistorico('ganho|' + it.id)}
+    ${caixaHistorico('ganho|' + it.id)}
     </div>`;
   }).join('');
 }
