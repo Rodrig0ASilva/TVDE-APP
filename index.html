@@ -995,6 +995,40 @@ body.dark .cat-btn-ghost { color:var(--vault-text, var(--vault-light)); }
 .linha-hist { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid rgba(128,128,128,.25); font-size:12px; }
 .sobe { color:#3E6650; font-weight:700; }
 .desce { color:#A8533F; font-weight:700; }
+.topbar-cap { display:flex; align-items:center; flex-shrink:0; height:38px; border-radius:999px; background:var(--cream-2); border:1px solid var(--line); box-shadow:var(--shadow-sm); }
+body.glass .topbar-cap { background:rgba(255,255,255,0.42); backdrop-filter:blur(calc(20px * var(--gl-b))) saturate(180%); -webkit-backdrop-filter:blur(calc(20px * var(--gl-b))) saturate(180%); border:1px solid rgba(255,255,255,0.6); box-shadow:inset 0 1px 0 rgba(255,255,255,0.6), 0 6px 18px rgba(20,16,12,0.12); }
+body.glass.dark .topbar-cap { background:rgba(40,40,52,0.5); border-color:rgba(255,255,255,0.14); }
+.topbar-cap .sync-pill { background:transparent !important; box-shadow:none !important; height:38px; padding:0 12px; margin:0; border-radius:999px; }
+.topbar-cap { transition: width .42s cubic-bezier(.34,1.2,.64,1), background-color .4s ease, border-color .4s ease; }
+.topbar-cap .sync-pill { transition: width .42s cubic-bezier(.34,1.2,.64,1), padding .42s cubic-bezier(.34,1.2,.64,1), gap .42s cubic-bezier(.34,1.2,.64,1), background-color .4s ease; width:auto; overflow:hidden; white-space:nowrap; }
+.topbar-cap .sync-pill.compacta { width:38px !important; padding:0 !important; justify-content:center; gap:0 !important; }
+.topbar-cap .sync-pill span:last-child { transition: opacity .3s ease, max-width .42s cubic-bezier(.34,1.2,.64,1); max-width:220px; opacity:1; overflow:hidden; }
+.topbar-cap .sync-pill.compacta span:last-child { opacity:0; max-width:0; }
+.sync-dot { transition: background-color .4s ease; }
+.sync-text-troca { transition: opacity .25s ease; }
+.topbar-cap .tab-menu-btn { width:38px; height:38px; margin:0; border:none; border-radius:50%; background:transparent; color:var(--ink) !important; flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.topbar-cap .tab-menu-btn svg { width:18px; height:18px; }
+.tab-menu-btn.hidden-tab { display:none; }
+.tab-menu { position:fixed; right:14px; top:64px; display:flex; flex-direction:column; min-width:200px; padding:8px; border-radius:22px; background:var(--cream); border:1px solid var(--line); box-shadow:var(--shadow-md); opacity:0; pointer-events:none; transform-origin:top right; z-index:60; touch-action:none; user-select:none; }
+.tab-menu.show { opacity:1; pointer-events:auto; animation:tabMenuIn .5s cubic-bezier(.3,1.25,.5,1) both; }
+.tab-menu.closing { opacity:0; pointer-events:none; animation:tabMenuOut .26s cubic-bezier(.4,0,.2,1) both; }
+@keyframes tabMenuIn { 0% { opacity:0; transform:scale(.5); filter:blur(6px); } 50% { opacity:1; transform:scale(1.03); filter:blur(0); } 75% { transform:scale(.99); } 100% { opacity:1; transform:none; filter:none; } }
+@keyframes tabMenuOut { 0% { opacity:1; transform:none; filter:none; } 100% { opacity:0; transform:scale(.5); filter:blur(6px); } }
+.tab-menu-item { display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; border:none; border-radius:12px; background:transparent; color:var(--ink); font-weight:600; font-size:14px; position:relative; z-index:1; cursor:pointer; }
+.tab-menu-item.active { font-weight:800; }
+.tab-menu-ico { width:22px; height:22px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.tab-menu-ico svg { width:20px; height:20px; }
+.tab-menu > .glass-pill { background:rgba(31,58,46,0.14); border-radius:14px; }
+.tb-preview { display:flex; gap:6px; padding:8px; background:var(--cream-2); border-radius:22px; }
+.tb-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 4px; border:none; background:transparent; border-radius:14px; color:rgba(42,36,32,.5); font-size:11px; font-weight:600; touch-action:pan-y; cursor:pointer; }
+.tb-item.sel { background:rgba(31,58,46,.12); color:var(--vault); }
+.tb-item.arrastando { opacity:.7; transform:scale(1.05); position:relative; z-index:2; }
+.tb-ico svg { width:20px; height:20px; }
+.tb-menu-info { margin-top:10px; font-size:12px; }
+.tb-chip { display:inline-block; padding:4px 10px; margin:4px 4px 0 0; border-radius:999px; background:var(--cream-2); font-size:12px; font-weight:600; }
+.tb-setas { display:flex; gap:10px; margin-top:10px; }
+.tb-setas button { flex:1; padding:10px; border-radius:var(--r-md); border:1.5px solid var(--line); background:transparent; color:var(--ink); font-weight:700; font-size:13px; cursor:pointer; }
+.tb-dica { font-size:11px; color:var(--text-muted); margin-top:8px; }
 </style>
 </head>
 <body>
@@ -1455,6 +1489,15 @@ body.dark .cat-btn-ghost { color:var(--vault-text, var(--vault-light)); }
       </div>
       <div class="switch" id="swIconGlass" onclick="toggleIconGlass()"></div>
     </div>
+    <div class="section-head" style="margin-top:20px;"><div class="section-title">Barra de abas</div></div>
+    <div class="section-sub" style="margin-bottom:8px;">Quantas abas ficam na barra. As restantes vão para o menu ⋯, no cabeçalho.</div>
+    <div class="seg" id="tabSlotsSeg" style="margin-bottom:10px;">
+      <div class="seg-opt" data-n="3" onclick="setTabSlots(3)">3</div>
+      <div class="seg-opt" data-n="4" onclick="setTabSlots(4)">4</div>
+      <div class="seg-opt" data-n="5" onclick="setTabSlots(5)">5</div>
+      <div class="seg-opt" data-n="6" onclick="setTabSlots(6)">6</div>
+    </div>
+    <div id="tabConfigBox"></div>
     <div class="section-head" style="margin-top:20px;"><div class="section-title"><span data-i18n="fundo_carregamento">Fundo da tela de carregamento</span></div></div>
     <div class="section-sub" style="margin-bottom:8px;"><span data-i18n="desc_fundo_carreg">Segue o tema por omissão. Pode também usar o fundo do app ou uma cor do tema.</span></div>
     <div class="field" style="margin-top:8px;">
@@ -4255,8 +4298,9 @@ function setSyncBusy(){
     const dot = document.getElementById('syncDot-' + screen);
     const txt = document.getElementById('syncStatus-' + screen);
     if(dot) dot.className = 'sync-dot';
-    if(txt) txt.textContent = tr('sync_sincronizando');
+    trocarTextoSync(txt, tr('sync_sincronizando'));
   });
+  document.querySelectorAll('.topbar-cap .sync-pill').forEach(p => p.classList.remove('compacta'));
 }
 // Liga a conta confirmada: listeners do Firestore e primeira sincronização. Não bloqueia a app.
 async function ligarConta(user){
@@ -4864,6 +4908,21 @@ async function pushToCloud(migrationUrl, skipMerge){
   }
 }
 
+// Troca o texto da pirulha com desvanecimento (sai, troca, entra), como trocarTextoSplash.
+const syncTokens = {};
+function trocarTextoSync(el, msg){
+  if(!el || el.textContent === msg) return;
+  const k = el.id || Math.random();
+  const tok = (syncTokens[k] || 0) + 1;
+  syncTokens[k] = tok;
+  el.classList.add('sync-text-troca');
+  el.style.opacity = '0';
+  setTimeout(() => {
+    if(syncTokens[k] !== tok) return;
+    el.textContent = msg;
+    el.style.opacity = '1';
+  }, 250);
+}
 function setSyncStatus(state){
   let label, dotClass;
   if(state === 'saving'){ label = tr('sync_salvando'); dotClass = 'sync-dot'; }
@@ -4873,8 +4932,9 @@ function setSyncStatus(state){
     const dot = document.getElementById('syncDot-' + screen);
     const txt = document.getElementById('syncStatus-' + screen);
     if(dot) dot.className = dotClass;
-    if(txt) txt.textContent = label;
+    trocarTextoSync(txt, label);
   });
+  document.querySelectorAll('.topbar-cap .sync-pill').forEach(p => p.classList.toggle('compacta', state === 'synced'));
 }
 
 // --- NAVIGATION ---
@@ -5089,6 +5149,7 @@ glassObserver.observe(document.body, { subtree: true, childList: true, attribute
 // Deslizar na horizontal sobre o conteúdo: aba seguinte ou anterior.
 const SCREEN_ORDER = ['screen-ganhos','screen-despesas','screen-lucro','screen-stats','screen-settings','screen-dev'];
 function showScreen(id){
+  fecharTabMenu();
   const prev = document.querySelector('.screen.active');
   const from = prev ? SCREEN_ORDER.indexOf(prev.id) : -1;
   const to = SCREEN_ORDER.indexOf(id);
@@ -5111,6 +5172,7 @@ function openAparencia(){
   renderSettings();
   renderIconControls();
   renderSplashControls();
+  renderTabConfig();
   glassRefreshAll(false);
   const appEl = document.getElementById('app');
   if(appEl) appEl.scrollTop = 0;
@@ -5128,10 +5190,191 @@ function goDev(){ if(!devMode) return; showScreen('screen-dev'); activateTab('ta
 function goStats(){ showScreen('screen-stats'); activateTab('tabStats'); renderStats(); }
 function goDespesas(){ showScreen('screen-despesas'); activateTab('tabDespesas'); renderDespesas(); }
 function goLucro(){ showScreen('screen-lucro'); activateTab('tabLucro'); renderLucro(); }
-function applyTabVisibility(){
-  const t = document.getElementById('tabDev');
-  if(t) t.classList.toggle('hidden-tab', !devMode);
+// ---------------------------------------------------------------
+// BARRA DE ABAS: ordem e número de abas na barra (por aparelho), menu ⋯ no cabeçalho
+// e personalização. Só mudam classes e a ordem no DOM; os elementos das abas não são recriados.
+// ---------------------------------------------------------------
+const TAB_IDS = ['tabGanhos','tabDespesas','tabLucro','tabStats','tabSettings','tabDev'];
+const TAB_LABEL = { tabGanhos:'Ganhos', tabDespesas:'Despesas', tabLucro:'Lucro', tabStats:'Estatísticas', tabSettings:'Você', tabDev:'Dev' };
+function tabEnabled(id){ return id === 'tabDev' ? !!devMode : true; }
+function tabOrdemAtual(){
+  const ord = (localSettings.tabOrder || []).filter(id => TAB_IDS.includes(id));
+  TAB_IDS.forEach(id => { if(!ord.includes(id)) ord.push(id); });
+  return ord;
+}
+function tabsAtivasOrdem(){ return tabOrdemAtual().filter(tabEnabled); }
+function tabSlotsAtual(){ return Math.min(6, Math.max(3, Number(localSettings.tabSlots) || 5)); }
+function layoutTabs(){
+  const bar = document.querySelector('.tabbar-inner'); if(!bar) return;
+  const ativas = tabsAtivasOrdem();
+  const desktop = window.matchMedia && matchMedia('(min-width: 860px)').matches;
+  const overflow = !desktop && ativas.length > tabSlotsAtual();
+  const direta = overflow ? ativas.slice(0, tabSlotsAtual()) : ativas;
+  const resto = overflow ? ativas.slice(tabSlotsAtual()) : [];
+  window.__tabResto = resto;
+  tabOrdemAtual().forEach(id => {
+    const el = document.getElementById(id); if(!el) return;
+    el.classList.toggle('hidden-tab', !direta.includes(id));
+    bar.appendChild(el);
+  });
+  ensureTopMenuButtons(resto.length > 0);
+  if(!resto.length) document.getElementById('tabMenu')?.classList.remove('show');
+  renderTabMenu(resto);
   rebuildTabOverlay();
+  glassRefreshAll(false);
+}
+function applyTabVisibility(){
+  layoutTabs();
+  renderTabConfig();
+}
+window.addEventListener('resize', () => layoutTabs());
+
+// Botão ⋯ no cabeçalho, junto da sincronização, numa cápsula de vidro.
+function ensureTopMenuButtons(visivel){
+  document.querySelectorAll('.topbar .sync-pill').forEach(pill => {
+    let cap = pill.parentNode && pill.parentNode.classList && pill.parentNode.classList.contains('topbar-cap') ? pill.parentNode : null;
+    if(!cap){
+      cap = document.createElement('div');
+      cap.className = 'topbar-cap';
+      pill.parentNode.insertBefore(cap, pill);
+      cap.appendChild(pill);
+    }
+    if(!cap.querySelector('.tab-menu-btn')){
+      const b = document.createElement('button');
+      b.className = 'tab-menu-btn';
+      b.setAttribute('aria-label', 'Mais abas');
+      b.onclick = toggleTabMenu;
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+      cap.appendChild(b);
+    }
+  });
+  document.querySelectorAll('.tab-menu-btn').forEach(b => b.classList.toggle('hidden-tab', !visivel));
+}
+
+// Menu popup com as abas que não cabem na barra.
+function renderTabMenu(resto){
+  let m = document.getElementById('tabMenu');
+  if(!m){
+    m = document.createElement('div');
+    m.id = 'tabMenu';
+    m.className = 'tab-menu';
+    m.addEventListener('click', e => e.stopPropagation());
+    document.body.appendChild(m);
+  }
+  m.innerHTML = resto.map(id => {
+    const e = document.getElementById(id);
+    const ativo = e && e.classList.contains('active');
+    const ico = e && e.querySelector('svg') ? e.querySelector('svg').outerHTML : '';
+    return `<button class="tab-menu-item ${ativo ? 'active' : ''}" data-tab="${id}" onclick="abrirDoMenuTabs('${id}')"><span class="tab-menu-ico">${ico}</span><span>${TAB_LABEL[id]}</span></button>`;
+  }).join('');
+}
+function toggleTabMenu(e){
+  if(e) e.stopPropagation();
+  const m = document.getElementById('tabMenu'); if(!m) return;
+  if(!(window.__tabResto || []).length) return;
+  if(m.classList.contains('show')){ fecharTabMenu(); return; }
+  renderTabMenu(window.__tabResto || []);
+  const botao = e && e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget : document.querySelector('.tab-menu-btn:not(.hidden-tab)');
+  if(botao){
+    const r = botao.getBoundingClientRect();
+    m.style.top = (r.bottom + 8) + 'px';
+    m.style.right = Math.max(8, innerWidth - r.right) + 'px';
+  }
+  m.classList.remove('closing');
+  m.classList.add('show');
+  const ativo = [...m.querySelectorAll('.tab-menu-item')].find(b => document.getElementById(b.dataset.tab)?.classList.contains('active'));
+  if(ativo) glassPlace(m, ativo, false);
+}
+function fecharTabMenu(){
+  const m = document.getElementById('tabMenu');
+  if(!m || !m.classList.contains('show')) return;
+  m.classList.remove('show');
+  m.classList.add('closing');
+  setTimeout(() => m.classList.remove('closing'), 260);
+}
+function abrirDoMenuTabs(id){
+  fecharTabMenu();
+  if(typeof TAB_NAV !== 'undefined' && TAB_NAV[id]) TAB_NAV[id]();
+  else document.getElementById(id)?.click();
+}
+document.addEventListener('click', e => {
+  if(!e.target.closest('#tabMenu') && !e.target.closest('.tab-menu-btn')) fecharTabMenu();
+});
+document.getElementById('app')?.addEventListener('scroll', fecharTabMenu, { passive: true });
+
+// Personalização: simulação da barra, setas e arrastar (250 ms premido).
+let tabSel = null;
+let tbDrag = null;
+function setTabSlots(n){
+  localSettings.tabSlots = Math.min(6, Math.max(3, Number(n) || 5));
+  persistLocalSettings().then(() => applyTabVisibility());
+}
+function selecionarAbaPreview(id){ tabSel = id; renderTabConfig(); }
+async function moverAba(id, dir){
+  const ord = tabOrdemAtual(), i = ord.indexOf(id), j = i + dir;
+  if(i < 0 || j < 0 || j >= ord.length) return;
+  [ord[i], ord[j]] = [ord[j], ord[i]];
+  localSettings.tabOrder = ord;
+  await persistLocalSettings();
+  applyTabVisibility();
+}
+function moverAbaSel(dir){ if(tabSel) moverAba(tabSel, dir); }
+function renderTabConfig(){
+  const box = document.getElementById('tabConfigBox'); if(!box) return;
+  document.querySelectorAll('#tabSlotsSeg .seg-opt').forEach(el => el.classList.toggle('active', Number(el.dataset.n) === tabSlotsAtual()));
+  const ativas = tabsAtivasOrdem(), slots = tabSlotsAtual();
+  const over = ativas.length > slots;
+  const direta = over ? ativas.slice(0, slots) : ativas;
+  const resto = over ? ativas.slice(slots) : [];
+  if(!tabSel || !direta.includes(tabSel)) tabSel = direta[0] || null;
+  const icone = id => document.getElementById(id)?.querySelector('svg')?.outerHTML || '';
+  box.innerHTML = `
+    <div class="tb-preview" id="tbPreview">${direta.map(id => `<button class="tb-item ${id === tabSel ? 'sel' : ''}" data-id="${id}" onclick="selecionarAbaPreview('${id}')"><span class="tb-ico">${icone(id)}</span><span class="tb-lbl">${TAB_LABEL[id]}</span></button>`).join('')}</div>
+    <div class="tb-menu-info">⋯ no menu: ${resto.length ? resto.map(id => `<span class="tb-chip">${TAB_LABEL[id]}</span>`).join('') : '<span style="opacity:.7">nenhuma</span>'}</div>
+    <div class="tb-setas"><button onclick="moverAbaSel(-1)">◀ Mover</button><button onclick="moverAbaSel(1)">Mover ▶</button></div>
+    <div class="tb-dica">Mantém o ícone premido e arrasta para mudar de posição.</div>`;
+  tbIniciarListeners(box);
+}
+function tbIniciarListeners(box){
+  if(box.dataset.dragInit) return;
+  box.dataset.dragInit = '1';
+  box.addEventListener('pointerdown', e => {
+    const it = e.target.closest('.tb-item[data-id]'); if(!it) return;
+    tbDrag = { id: it.dataset.id, el: it, x0: e.clientX, ativo: false, dx: 0, timer: null };
+    tbDrag.timer = setTimeout(() => { if(tbDrag){ tbDrag.ativo = true; it.classList.add('arrastando'); } }, 250);
+  });
+  window.addEventListener('pointermove', e => {
+    if(!tbDrag) return;
+    const dx = e.clientX - tbDrag.x0;
+    if(!tbDrag.ativo){ if(Math.abs(dx) > 10){ clearTimeout(tbDrag.timer); tbDrag = null; } return; }
+    tbDrag.dx = dx;
+    tbDrag.el.style.transform = 'translateX(' + dx + 'px)';
+  });
+  window.addEventListener('pointerup', e => {
+    if(!tbDrag) return;
+    const d = tbDrag; tbDrag = null; clearTimeout(d.timer);
+    if(!d.ativo){ return; }
+    d.el.classList.remove('arrastando');
+    const prev = document.getElementById('tbPreview'); if(!prev) { renderTabConfig(); return; }
+    const itens = [...prev.querySelectorAll('.tb-item[data-id]')];
+    let alvo = null;
+    for(const it of itens){
+      const r = it.getBoundingClientRect();
+      if(e.clientX < r.left + r.width / 2){ alvo = it.dataset.id; break; }
+    }
+    if(!alvo) alvo = itens[itens.length - 1]?.dataset.id;
+    if(!alvo || alvo === d.id){ renderTabConfig(); return; }
+    const direta = itens.map(it => it.dataset.id);
+    const di = direta.indexOf(d.id), ti = direta.indexOf(alvo);
+    const ord = tabOrdemAtual();
+    const de = ord.indexOf(d.id);
+    ord.splice(de, 1);
+    const pos = ord.indexOf(alvo);
+    ord.splice(ti < di ? pos : pos + 1, 0, d.id);
+    localSettings.tabOrder = ord;
+    tabSel = d.id;
+    persistLocalSettings().then(() => applyTabVisibility());
+  });
 }
 
 // --- APPEARANCE (device-only, never synced) ---
