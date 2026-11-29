@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="app-version" content="1.0.2" />
+<meta name="app-version" content="1.0.3" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Corrida+</title>
 <script>
@@ -2386,7 +2386,7 @@ const I18N = {
 // Esquema de versão: de volta ao pré-1.0 (0.x.x) — a v1.0.0 fica
 // reservada para o lançamento com assinatura paga completa. A numeração
 // 4.x.x usada temporariamente para a integração Firebase foi abandonada.
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.0.3';
 
 // ---------------------------------------------------------------
 // IDIOMA — português (pt) e inglês (en). Escolha guardada neste aparelho (localSettings.lang).
@@ -4293,7 +4293,15 @@ function limparDemo(){
   location.reload();
 }
 // Estado da pastilha durante a ligação à conta (em segundo plano).
+// Tempo mínimo em "sincronizando" (ms): sem isto, a pirulha abre e fecha antes da animação acabar.
+const SYNC_BUSY_MIN_MS = 1000;
+let syncBusyDesde = 0;
+let syncPendente = null;
+let syncTimerFim = null;
 function setSyncBusy(){
+  if(!syncBusyDesde) syncBusyDesde = Date.now();
+  clearTimeout(syncTimerFim);
+  syncPendente = null;
   SYNC_PILL_SCREENS.forEach(screen => {
     const dot = document.getElementById('syncDot-' + screen);
     const txt = document.getElementById('syncStatus-' + screen);
@@ -4924,6 +4932,24 @@ function trocarTextoSync(el, msg){
   }, 320);
 }
 function setSyncStatus(state){
+  if(state !== 'saving' && syncBusyDesde){
+    const resta = SYNC_BUSY_MIN_MS - (Date.now() - syncBusyDesde);
+    if(resta > 0){
+      syncPendente = state;
+      clearTimeout(syncTimerFim);
+      syncTimerFim = setTimeout(() => {
+        const s = syncPendente;
+        syncPendente = null;
+        syncBusyDesde = 0;
+        if(s) aplicarEstadoSync(s);
+      }, resta);
+      return;
+    }
+  }
+  if(state !== 'saving') syncBusyDesde = 0;
+  aplicarEstadoSync(state);
+}
+function aplicarEstadoSync(state){
   let label, dotClass;
   if(state === 'saving'){ label = tr('sync_salvando'); dotClass = 'sync-dot'; }
   else if(state === 'synced'){ label = tr('sync_sincronizado'); dotClass = 'sync-dot'; }
