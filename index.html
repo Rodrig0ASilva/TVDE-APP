@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="app-version" content="1.0.4a" />
+<meta name="app-version" content="1.0.4b" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Corrida+</title>
 <script>
@@ -2391,7 +2391,7 @@ const I18N = {
 // Esquema de versão: de volta ao pré-1.0 (0.x.x) — a v1.0.0 fica
 // reservada para o lançamento com assinatura paga completa. A numeração
 // 4.x.x usada temporariamente para a integração Firebase foi abandonada.
-const APP_VERSION = '1.0.4a';
+const APP_VERSION = '1.0.4b';
 
 // ---------------------------------------------------------------
 // IDIOMA — português (pt) e inglês (en). Escolha guardada neste aparelho (localSettings.lang).
@@ -8758,6 +8758,7 @@ function openAddIncomeSheet(){
       <div class="sheet-title" style="margin:0;">${tr('novo_ganho')}</div>
     </div>
     <div class="sheet-sub" style="margin-left:34px;">${sheetSub}</div>
+    ${avisoDataMesHTML(currentMonthKey, defaultDate)}
     <div class="field"><label>${tr('dia_turno')}</label><input type="date" id="incDate" value="${defaultDate}" /></div>
     ${kmHtml}
     ${turnoHtml}
@@ -8798,6 +8799,7 @@ async function confirmAddIncome(){
   if(readOnlyGuard()) return;
   const date = document.getElementById('incDate').value;
   if(!date){ showToast(tr('selecione_data')); return; }
+  if(!confirmarDataMes(date.slice(0,7), date)) return;
   const turno = showTurno() ? (window._pendingTurno || '') : '';
   const kmVal = showKm() ? (parseFloat((document.getElementById('incKm') || {}).value) || 0) : 0;
   const uberAmt   = parseFloat(document.getElementById('incUber').value) || 0;
@@ -9101,6 +9103,7 @@ function openExpenseSheet(existingExp){
     <div class="sheet-title">${isEdit ? tr('editar_despesa') : tr('nova_despesa')}</div>
     <div class="sheet-sub">${isEdit ? tr('corrija_despesa') : tr('registe_despesa')}</div>
     <div class="field"><label>${tr('categoria')}</label><select id="newExpenseCategory" onchange="onExpenseCategoryChange()">${EXPENSE_CATEGORIES.map(c=>`<option value="${c.key}" ${c.key===cat?'selected':''}>${c.emoji} ${c.label}</option>`).join('')}</select></div>
+    ${!isEdit ? avisoDataMesHTML(currentMonthKey, dateVal) : ''}
     <div class="field"><label>Data</label><input type="date" id="newExpenseDate" value="${dateVal}" /></div>
     <div class="field"><label>${tr('valor')}</label><div class="field-money"><input type="number" id="newExpenseAmount" placeholder="0,00" inputmode="decimal" value="${amountVal}" autofocus /></div></div>
     <div class="field" id="fuelLitersField" style="display:${cat==='combustivel'?'block':'none'};"><label>${tr('litros')}</label><input type="number" id="newExpenseLiters" placeholder="0.0" inputmode="decimal" step="0.1" value="${litersVal}" /></div>
@@ -9135,6 +9138,7 @@ async function confirmNewExpense(){
   const liters    = category === 'combustivel' ? (parseFloat(document.getElementById('newExpenseLiters').value) || 0) : 0;
   if(!amount || amount <= 0){ showToast(tr('valor_invalido')); return; }
   if(basicLimitBlocked('despesas', 1)) return;
+  if(dateVal && !confirmarDataMes(dateVal.slice(0,7), dateVal)) return;
   const expMonthKey = dateVal ? dateVal.slice(0, 7) : currentMonthKey;
   const entry = ensureMonthEntry(expMonthKey);
   const expDate = dateVal || isoDate(new Date());
@@ -9184,7 +9188,7 @@ async function deleteVariableExpense(id){
 }
 
 function renderBills(entry){
-  const visibleBills = bills.filter(b => (!b.createdMonthKey || b.createdMonthKey <= currentMonthKey) && !entry.hiddenBills[b.id]);
+  const visibleBills = bills.filter(b => appliesToMonth(b, currentMonthKey) && !entry.hiddenBills[b.id]);
   document.getElementById('billsCount').textContent = visibleBills.length + (visibleBills.length===1?' conta':' contas');
   const box = document.getElementById('billsBox');
   if(visibleBills.length === 0){
@@ -9297,6 +9301,19 @@ async function deleteBill(billId){
   renderDespesas();
   renderSettings();
 }
+// Quando o mês visto não é o atual, a data não é hoje: mostra um aviso com a data e pede confirmação ao gravar.
+function avisoDataMesHTML(mKey, data){
+  if(isoDate(new Date()).startsWith(mKey + '-')) return '';
+  const d = dateFromIso(data).toLocaleDateString(LOCALE(), { day:'2-digit', month:'long', year:'numeric' });
+  return `<div style="background:rgba(184,134,43,0.14);border:1px solid rgba(184,134,43,0.45);border-radius:var(--r-md);padding:10px 12px;margin-bottom:12px;font-size:12px;line-height:1.5;">
+    📅 Estás a ver <strong>${monthLabelFor(mKey)}</strong>. A data sugerida é <strong>${escapeHtml(d)}</strong>. Confirma ou altera abaixo.</div>`;
+}
+function confirmarDataMes(mKey, data){
+  if(isoDate(new Date()).startsWith(mKey + '-')) return true;
+  if(data !== dataPadraoDoMes(mKey)) return true; // a pessoa mudou a data: não pergunta de novo
+  const d = dateFromIso(data).toLocaleDateString(LOCALE(), { day:'2-digit', month:'long', year:'numeric' });
+  return confirm(`Registar em ${d}?`);
+}
 // Data por defeito para lançar algo no mês que está a ser visto: hoje, se for o mês atual; senão, dia 15 desse mês.
 function dataPadraoDoMes(mKey){
   const hoje = isoDate(new Date());
@@ -9327,11 +9344,23 @@ function openNewBillSheet(){
         <div class="seg-opt" data-s="firstWeek" onclick="pickBillWeeklySplit('firstWeek')" style="text-align:left;padding:10px 12px;">${tr('m_valor_1a_semana')}</div>
       </div>
     </div>
+    <div class="field">
+      <label>Quando aplicar</label>
+      <div class="seg" id="newBillScopeSeg" style="flex-direction:column;height:auto;">
+        <div class="seg-opt active" data-sc="so" onclick="pickBillScope('so')" style="text-align:left;padding:10px 12px;">Só em ${monthLabelFor(currentMonthKey)}</div>
+        <div class="seg-opt" data-sc="proximos" onclick="pickBillScope('proximos')" style="text-align:left;padding:10px 12px;">Neste mês e nos próximos</div>
+      </div>
+    </div>
     <button class="btn btn-primary" onclick="createBill()">${tr('add_despesa_fixa')}</button>
     <button class="btn btn-ghost" onclick="closeSheet()">${tr('cancelar')}</button>
   `);
   window._pendingBillFreq = 'diaria';
   window._pendingBillWeeklySplit = 'none';
+  window._pendingBillScope = 'so';
+}
+function pickBillScope(s){
+  window._pendingBillScope = s;
+  document.querySelectorAll('#newBillScopeSeg .seg-opt').forEach(el => el.classList.toggle('active', el.dataset.sc === s));
 }
 function pickBillFreq(f){
   window._pendingBillFreq = f;
@@ -9358,7 +9387,10 @@ async function createBill(){
   const weeklySplit = frequency === 'mensal' ? (window._pendingBillWeeklySplit || 'none') : 'none';
   if(!name){ showToast(tr('da_nome_despesa')); return; }
   if(basicLimitBlocked('fixas', 1)) return;
-  bills.push({ id: uid(), name, defaultAmount: amount, frequency, weeklySplit, createdMonthKey: currentMonthKey });
+  const scope = window._pendingBillScope || 'proximos';
+  const nova = { id: uid(), name, defaultAmount: amount, frequency, weeklySplit, createdMonthKey: currentMonthKey };
+  if(scope === 'so') nova.onlyMonthKey = currentMonthKey;
+  bills.push(nova);
   await persistBills(); closeSheet(); showToast(tr('adicionado_sucesso')); renderDespesas();
 }
 function importPreviousMonthBills(){
@@ -9386,8 +9418,13 @@ function totalVariableExpenses(entry){ return entry.variableExpenses.reduce((s,e
 //            (pelo menos um ganho ou uma despesa lançados nessa data) —
 //            nunca é multiplicada por todos os dias do mês/semana.
 // ---------------------------------------------------------------
+// Uma despesa fixa aplica-se a um mês se foi criada antes/nesse mês e, se for só desse mês (onlyMonthKey), se for exatamente esse mês.
+function appliesToMonth(b, mKey){
+  if(b.onlyMonthKey) return b.onlyMonthKey === mKey;
+  return !b.createdMonthKey || b.createdMonthKey <= mKey;
+}
 function relevantBillsFor(entry, mKey){
-  return bills.filter(b => (!b.createdMonthKey || b.createdMonthKey <= mKey) && !entry.hiddenBills[b.id]);
+  return bills.filter(b => appliesToMonth(b, mKey) && !entry.hiddenBills[b.id]);
 }
 // Conjunto de datas ISO com despesa variável registrada — a despesa fixa
 // diária só faz sentido contar num dia se houve DESPESA nesse dia (ex:
