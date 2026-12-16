@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="app-version" content="1.0.4" />
+<meta name="app-version" content="1.0.4a" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Corrida+</title>
 <script>
@@ -2391,7 +2391,7 @@ const I18N = {
 // Esquema de versão: de volta ao pré-1.0 (0.x.x) — a v1.0.0 fica
 // reservada para o lançamento com assinatura paga completa. A numeração
 // 4.x.x usada temporariamente para a integração Firebase foi abandonada.
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.4a';
 
 // ---------------------------------------------------------------
 // IDIOMA — português (pt) e inglês (en). Escolha guardada neste aparelho (localSettings.lang).
@@ -8723,7 +8723,7 @@ function openAddIncomeSheet(){
   } else {
     const todayIso = isoDate(new Date());
     const monthPrefix = currentMonthKey + '-';
-    defaultDate = todayIso.startsWith(monthPrefix) ? todayIso : `${currentMonthKey}-01`;
+    defaultDate = dataPadraoDoMes(currentMonthKey);
     sheetSub = tr('sub_mes');
   }
   window._pendingTurno = '';
@@ -9092,7 +9092,7 @@ function openExpenseSheet(existingExp){
   const today = isoDate(new Date());
   const cat = existingExp ? existingExp.category : EXPENSE_CATEGORIES[0].key;
   // Nova despesa: se o mês que estás a ver não é o atual, a data começa no 1.º dia desse mês (não em hoje).
-  const dateVal = existingExp ? (existingExp.date || today) : (today.startsWith(currentMonthKey + '-') ? today : currentMonthKey + '-01');
+  const dateVal = existingExp ? (existingExp.date || today) : dataPadraoDoMes(currentMonthKey);
   const amountVal = existingExp ? existingExp.amount : '';
   const litersVal = (existingExp && existingExp.liters) ? existingExp.liters : '';
   const noteVal = (existingExp && existingExp.note) ? existingExp.note : '';
@@ -9296,6 +9296,11 @@ async function deleteBill(billId){
   await persistMonthData();
   renderDespesas();
   renderSettings();
+}
+// Data por defeito para lançar algo no mês que está a ser visto: hoje, se for o mês atual; senão, dia 15 desse mês.
+function dataPadraoDoMes(mKey){
+  const hoje = isoDate(new Date());
+  return hoje.startsWith(mKey + '-') ? hoje : mKey + '-15';
 }
 function openNewBillSheet(){
   if(readOnlyGuard()) return;
