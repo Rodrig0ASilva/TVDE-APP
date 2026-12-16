@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="app-version" content="1.0.3a" />
+<meta name="app-version" content="1.0.4" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Corrida+</title>
 <script>
@@ -1005,12 +1005,14 @@ body.glass.dark .topbar-cap { background:rgba(40,40,52,0.5); border-color:rgba(2
 .topbar-cap .sync-pill span:last-child { display:inline-block; overflow:hidden; max-width:130px; opacity:1; transition: opacity .45s ease, max-width .7s cubic-bezier(.4,0,.2,1); }
 .topbar-cap .sync-pill.compacta span:last-child { opacity:0; max-width:0; }
 .sync-dot { transition: background-color .4s ease; }
-.sync-dot.girando { width:14px; height:14px; background:transparent !important; border:2px solid rgba(31,58,46,.22); border-top-color:var(--vault-light); animation: syncSpin .8s linear infinite; }
+.sync-dot.girando { width:11px; height:11px; background:transparent !important; border:2px solid rgba(31,58,46,.22); border-top-color:var(--vault-light); animation: syncSpin .8s linear infinite; }
 body.dark .sync-dot.girando { border-color:rgba(255,255,255,.22); border-top-color:var(--vault-light); }
 @keyframes syncSpin { to { transform: rotate(360deg); } }
+.sync-pill.tocado { animation: syncSalto .45s cubic-bezier(.34,1.56,.64,1); }
+@keyframes syncSalto { 0% { transform:scale(1); } 35% { transform:scale(.9); } 70% { transform:scale(1.06); } 100% { transform:scale(1); } }
 .sync-text-troca { transition: opacity .25s ease; }
 .topbar-cap .tab-menu-btn { width:38px; height:38px; margin:0; border:none; border-radius:50%; background:transparent; color:var(--ink) !important; flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-.topbar-cap .tab-menu-btn svg { width:18px; height:18px; }
+.topbar-cap .tab-menu-btn svg { width:22px; height:22px; display:block; }
 .tab-menu-btn.hidden-tab { display:none; }
 .tab-menu { position:fixed; right:14px; top:64px; display:flex; flex-direction:column; min-width:200px; padding:8px; border-radius:22px; background:var(--cream); border:1px solid var(--line); box-shadow:var(--shadow-md); opacity:0; pointer-events:none; transform-origin:top right; z-index:60; touch-action:none; user-select:none; }
 .tab-menu.show { opacity:1; pointer-events:auto; animation:tabMenuIn .5s cubic-bezier(.3,1.25,.5,1) both; }
@@ -1142,7 +1144,7 @@ body.dark .sync-dot.girando { border-color:rgba(255,255,255,.22); border-top-col
         </div>
         <div class="screen-title" data-i18n="tab_ganhos">Ganhos</div>
       </div>
-      <div class="sync-pill" id="syncPill-ganhos" onclick="loadAll()" title="Toque para sincronizar agora">
+      <div class="sync-pill" id="syncPill-ganhos" onclick="tocarSync(this)" title="Toque para sincronizar agora">
         <span class="sync-dot" id="syncDot-ganhos"></span>
         <span id="syncStatus-ganhos" data-i18n="sync_sincronizando">sincronizando</span>
       </div>
@@ -1204,7 +1206,7 @@ body.dark .sync-dot.girando { border-color:rgba(255,255,255,.22); border-top-col
         </div>
         <div class="screen-title" data-i18n="tab_despesas">Despesas</div>
       </div>
-      <div class="sync-pill" id="syncPill-despesas" onclick="loadAll()" title="Toque para sincronizar agora">
+      <div class="sync-pill" id="syncPill-despesas" onclick="tocarSync(this)" title="Toque para sincronizar agora">
         <span class="sync-dot" id="syncDot-despesas"></span>
         <span id="syncStatus-despesas" data-i18n="sync_sincronizando">sincronizando</span>
       </div>
@@ -1249,7 +1251,7 @@ body.dark .sync-dot.girando { border-color:rgba(255,255,255,.22); border-top-col
         <div class="screen-title" data-i18n="tab_settings">Você</div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;position:relative;">
-        <div class="sync-pill" id="syncPill-settings" onclick="loadAll()" title="Toque para sincronizar agora">
+        <div class="sync-pill" id="syncPill-settings" onclick="tocarSync(this)" title="Toque para sincronizar agora">
           <span class="sync-dot" id="syncDot-settings"></span>
           <span id="syncStatus-settings" data-i18n="sync_sincronizando">sincronizando</span>
         </div>
@@ -1680,7 +1682,7 @@ body.dark .sync-dot.girando { border-color:rgba(255,255,255,.22); border-top-col
         </div>
         <div class="screen-title" data-i18n="tab_stats">Estatísticas</div>
       </div>
-      <div class="sync-pill" id="syncPill-stats" onclick="loadAll()" title="Toque para sincronizar agora">
+      <div class="sync-pill" id="syncPill-stats" onclick="tocarSync(this)" title="Toque para sincronizar agora">
         <span class="sync-dot" id="syncDot-stats"></span>
         <span id="syncStatus-stats" data-i18n="sync_sincronizando">sincronizando</span>
       </div>
@@ -1734,7 +1736,7 @@ body.dark .sync-dot.girando { border-color:rgba(255,255,255,.22); border-top-col
         </div>
         <div class="screen-title" data-i18n="tab_lucro">Lucro</div>
       </div>
-      <div class="sync-pill" id="syncPill-lucro" onclick="loadAll()" title="Toque para sincronizar agora">
+      <div class="sync-pill" id="syncPill-lucro" onclick="tocarSync(this)" title="Toque para sincronizar agora">
         <span class="sync-dot" id="syncDot-lucro"></span>
         <span id="syncStatus-lucro" data-i18n="sync_sincronizando">sincronizando</span>
       </div>
@@ -2389,7 +2391,7 @@ const I18N = {
 // Esquema de versão: de volta ao pré-1.0 (0.x.x) — a v1.0.0 fica
 // reservada para o lançamento com assinatura paga completa. A numeração
 // 4.x.x usada temporariamente para a integração Firebase foi abandonada.
-const APP_VERSION = '1.0.3a';
+const APP_VERSION = '1.0.4';
 
 // ---------------------------------------------------------------
 // IDIOMA — português (pt) e inglês (en). Escolha guardada neste aparelho (localSettings.lang).
@@ -4302,6 +4304,13 @@ let syncBusyDesde = 0;
 let syncPendente = null;
 let syncTimerFim = null;
 let compactaTimer = null;
+// Toque na pirula: salto com mola e sincronização.
+function tocarSync(el){
+  el.classList.remove('tocado');
+  void el.offsetWidth;
+  el.classList.add('tocado');
+  loadAll();
+}
 function setSyncBusy(){
   if(!syncBusyDesde) syncBusyDesde = Date.now();
   clearTimeout(syncTimerFim);
@@ -5281,7 +5290,7 @@ function ensureTopMenuButtons(visivel){
       b.className = 'tab-menu-btn';
       b.setAttribute('aria-label', 'Mais abas');
       b.onclick = toggleTabMenu;
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4.5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19.5" cy="12" r="2.2"/></svg>';
       cap.appendChild(b);
     }
   });
@@ -9082,7 +9091,8 @@ function openExpenseSheet(existingExp){
   const isEdit = !!existingExp;
   const today = isoDate(new Date());
   const cat = existingExp ? existingExp.category : EXPENSE_CATEGORIES[0].key;
-  const dateVal = existingExp ? (existingExp.date || today) : today;
+  // Nova despesa: se o mês que estás a ver não é o atual, a data começa no 1.º dia desse mês (não em hoje).
+  const dateVal = existingExp ? (existingExp.date || today) : (today.startsWith(currentMonthKey + '-') ? today : currentMonthKey + '-01');
   const amountVal = existingExp ? existingExp.amount : '';
   const litersVal = (existingExp && existingExp.liters) ? existingExp.liters : '';
   const noteVal = (existingExp && existingExp.note) ? existingExp.note : '';
