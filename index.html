@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="app-version" content="1.0.6" />
+<meta name="app-version" content="1.0.7" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Corrida+</title>
 <script>
@@ -1290,10 +1290,10 @@ body.glass.dark .topbar-cap .tab-menu-btn, body.dark .topbar-cap .tab-menu-btn {
     <div class="section-sub" style="margin-bottom:6px;"><span data-i18n="liga_so_usas">Liga só o que usas. Cada opção aparece nos ecrãs e nos cálculos apenas quando estiver ativa.</span></div>
     <div class="cfg-group">
       <div class="cfg-head"><span data-i18n="impostos">Impostos</span></div>
-      <div class="section-sub" style="margin-bottom:10px;">Cada taxa de IVA e comissão vale a partir de uma data e continua até outra regra. Cada ganho usa a taxa do próprio dia, por isso os meses antigos não mudam quando crias uma regra nova (a não ser que a faças retroativa).</div>
+      <div class="section-sub" style="margin-bottom:10px;">Taxas de IVA e comissão por data. Cada ganho usa a taxa do próprio dia.</div>
       <div id="taxRulesList"></div>
-      <div style="border-top:1.5px dashed var(--line);margin-top:12px;padding-top:12px;">
-        <div class="section-sub" style="font-weight:700;margin-bottom:8px;">Nova regra</div>
+      <button id="taxEditBtn" onclick="toggleTaxEdit()" style="width:100%;margin-top:6px;padding:12px;border-radius:var(--r-md);border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;">✏️ Editar impostos</button>
+      <div id="taxFormBox" style="display:none;border-top:1.5px dashed var(--line);margin-top:12px;padding-top:12px;">
         <div class="seg" id="taxModeSeg" style="margin-bottom:10px;">
           <div class="seg-opt active" data-tm="amanha" onclick="pickTaxMode('amanha')">A partir de amanhã</div>
           <div class="seg-opt" data-tm="hoje" onclick="pickTaxMode('hoje')">A partir de hoje</div>
@@ -1349,6 +1349,14 @@ body.glass.dark .topbar-cap .tab-menu-btn, body.dark .topbar-cap .tab-menu-btn {
       <div class="field">
         <label><span>Meta de bruto semanal (€)</span></label>
         <div class="field-money"><input type="number" id="grossWeeklyGoalInput" placeholder="0,00" inputmode="decimal" onchange="updateGrossWeeklyGoal(this.value)" /></div>
+      </div>
+      <div class="field">
+        <label><span>Meta mínima de bruto mensal (€)</span></label>
+        <div class="field-money"><input type="number" id="grossMonthlyMinInput" placeholder="0,00" inputmode="decimal" onchange="updateGrossMonthlyMin(this.value)" /></div>
+      </div>
+      <div class="field">
+        <label><span>Meta mínima de bruto semanal (€)</span></label>
+        <div class="field-money"><input type="number" id="grossWeeklyMinInput" placeholder="0,00" inputmode="decimal" onchange="updateGrossWeeklyMin(this.value)" /></div>
       </div>
     </div>
     </div>
@@ -2375,7 +2383,7 @@ const I18N = {
 // Esquema de versão: de volta ao pré-1.0 (0.x.x) — a v1.0.0 fica
 // reservada para o lançamento com assinatura paga completa. A numeração
 // 4.x.x usada temporariamente para a integração Firebase foi abandonada.
-const APP_VERSION = '1.0.6';
+const APP_VERSION = '1.0.7';
 
 // ---------------------------------------------------------------
 // IDIOMA — português (pt) e inglês (en). Escolha guardada neste aparelho (localSettings.lang).
@@ -5977,7 +5985,7 @@ function renderSettings(){
   renderSyncUrlUI();
   renderCustomPlatformsList();
   renderTaxRules();
-  if(document.getElementById('taxFrom') && !document.getElementById('taxFrom').value) pickTaxMode(taxMode);
+  if(taxEdit && document.getElementById('taxFrom') && !document.getElementById('taxFrom').value) pickTaxMode(taxMode);
 
   const photoSrc = currentPhotoUrl();
   const avatarText = photoSrc ? '' : ((profile.name||'').trim().charAt(0) || '?').toUpperCase();
@@ -6125,6 +6133,10 @@ function renderSettings(){
   if(gMEl) gMEl.value = profile.grossMonthlyGoal || '';
   const gWEl = document.getElementById('grossWeeklyGoalInput');
   if(gWEl) gWEl.value = profile.grossWeeklyGoal || '';
+  const gMinEl = document.getElementById('grossMonthlyMinInput');
+  if(gMinEl) gMinEl.value = profile.grossMonthlyMin || '';
+  const gWMinEl = document.getElementById('grossWeeklyMinInput');
+  if(gWMinEl) gWMinEl.value = profile.grossWeeklyMin || '';
   const monthlyGoalEl = document.getElementById('monthlyGoalInput');
   if(monthlyGoalEl) monthlyGoalEl.value = profile.monthlyGoal || '';
   const weeklyGoalEl = document.getElementById('weeklyGoalInput');
@@ -6404,6 +6416,18 @@ async function updateGrossMonthlyGoal(value){
   profile.grossMonthlyGoal = parseFloat(value) || 0;
   await persistProfile();
   showToast(profile.grossMonthlyGoal > 0 ? `Meta de bruto mensal: ${fmt(profile.grossMonthlyGoal)}` : 'Meta de bruto mensal removida');
+}
+async function updateGrossMonthlyMin(value){
+  if(readOnlyGuard()) return;
+  profile.grossMonthlyMin = parseFloat(value) || 0;
+  await persistProfile();
+  showToast(profile.grossMonthlyMin > 0 ? `Mínimo de bruto mensal: ${fmt(profile.grossMonthlyMin)}` : 'Mínimo de bruto mensal removido');
+}
+async function updateGrossWeeklyMin(value){
+  if(readOnlyGuard()) return;
+  profile.grossWeeklyMin = parseFloat(value) || 0;
+  await persistProfile();
+  showToast(profile.grossWeeklyMin > 0 ? `Mínimo de bruto semanal: ${fmt(profile.grossWeeklyMin)}` : 'Mínimo de bruto semanal removido');
 }
 async function updateGrossWeeklyGoal(value){
   if(readOnlyGuard()) return;
@@ -7275,6 +7299,11 @@ function migrateTaxRules(){
   persistProfile();
 }
 let taxMode = 'amanha';
+let taxEdit = false;
+function toggleTaxEdit(){
+  taxEdit = !taxEdit;
+  renderSettings();
+}
 function pickTaxMode(m){
   taxMode = m;
   document.querySelectorAll('#taxModeSeg .seg-opt').forEach(el => el.classList.toggle('active', el.dataset.tm === m));
@@ -7333,8 +7362,12 @@ function renderTaxRules(){
     const desde = r.from < '2000' ? 'Desde o início' : 'Desde ' + dataLonga(r.from);
     return `<div class="income-row-compact" style="margin-bottom:8px;">
       <div style="flex:1;"><div class="income-name">${desde}</div><div class="income-sub">IVA ${r.iva}% · Comissão ${r.com}%</div></div>
-      <div class="bill-delete" onclick="removeTaxRule('${r.from}')" title="Remover">✕</div></div>`;
-  }).join('') : '<div class="empty-note">Sem IVA nem comissão. Adiciona uma regra quando começares a ter imposto.</div>';
+      ${taxEdit ? `<div class="bill-delete" onclick="removeTaxRule('${r.from}')" title="Remover">✕</div>` : ''}</div>`;
+  }).join('') : '<div class="empty-note">Sem IVA nem comissão.</div>';
+  const form = document.getElementById('taxFormBox');
+  if(form) form.style.display = taxEdit ? 'block' : 'none';
+  const btn = document.getElementById('taxEditBtn');
+  if(btn) btn.textContent = taxEdit ? '✔ Concluir' : '✏️ Editar impostos';
 }
 function combustivelAmount(expenses){
   return expenses.filter(e => e.category === 'combustivel').reduce((s,e)=>s+(e.amount||0),0);
@@ -7450,7 +7483,7 @@ function renderStatsWeek(){
     html += goalProgressHTML(lucro, minSemanal, profile.weeklyGoal, tr('meta_semanal'));
   }
   if(profile.grossGoalsEnabled){
-    html += goalProgressHTML(brutoTVDE + brutoPart, 0, profile.grossWeeklyGoal, tr('meta_semanal_bruto'));
+    html += goalProgressHTML(brutoTVDE + brutoPart, profile.grossWeeklyMin || 0, profile.grossWeeklyGoal, tr('meta_semanal_bruto'));
   }
   html += `<div class="stat-cards">
     ${brutoTVDE>0?`<div class="stat-card"><div class="stat-card-label">${tr('m_bruto_tvde_emoji')}</div><div class="stat-card-value">${fmt(brutoTVDE)}</div></div>`:''}
@@ -7584,7 +7617,7 @@ function renderStatsMonth(){
     html += goalProgressHTML(lucroMes, minMensal, profile.monthlyGoal, tr('meta_mensal'));
   }
   if(profile.grossGoalsEnabled){
-    html += goalProgressHTML(bruto, 0, profile.grossMonthlyGoal, tr('meta_mensal_bruto'));
+    html += goalProgressHTML(bruto, profile.grossMonthlyMin || 0, profile.grossMonthlyGoal, tr('meta_mensal_bruto'));
   }
   html += `
   <div class="chart-box" style="margin-bottom:14px;">
