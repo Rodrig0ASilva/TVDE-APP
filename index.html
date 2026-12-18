@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="app-version" content="1.0.4b" />
+<meta name="app-version" content="1.0.6" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Corrida+</title>
 <script>
@@ -623,9 +623,10 @@ body.dark .theme-input { background:#1C1C23; color:var(--ink); border-color:rgba
 .theme-card { background:#fff; }
 body.dark .theme-card { background:#252530; }
 body.basic-mode #screen-settings .switch:not(#swIva):not(#swComissao),
-body.basic-mode #screen-settings .field input:not(#ivaRate):not(#comissaoRate),
+body.basic-mode #screen-settings .field input:not(#taxIva):not(#taxCom):not(#taxFrom),
 body.basic-mode #screen-settings .field select,
 body.basic-mode #screen-settings #goalsFieldsRow input,
+body.basic-mode #screen-settings #grossGoalsFieldsRow input,
 body.basic-mode #turnoNamesRow input,
 body.basic-mode #turnoNamesRow button,
 body.basic-mode #turnoNamesRow .bill-delete,
@@ -1012,8 +1013,14 @@ body.dark .sync-dot.girando { border-color:rgba(255,255,255,.22); border-top-col
 @keyframes syncSalto { 0% { transform:scale(1); } 35% { transform:scale(.9); } 70% { transform:scale(1.06); } 100% { transform:scale(1); } }
 .sync-text-troca { transition: opacity .25s ease; }
 .topbar-cap .tab-menu-btn { width:38px; height:38px; margin:0; border:none; border-radius:50%; background:transparent; color:var(--ink) !important; flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; }
-.topbar-cap .tab-menu-btn svg { width:22px; height:22px; display:block; }
+.tab-menu-btn svg { width:18px; height:18px; display:block; color:inherit; fill:currentColor; }
 .tab-menu-btn.hidden-tab { display:none; }
+/* Dueto: o ⋯ dentro da cápsula não tem círculo próprio, em nenhum modo */
+.topbar-cap .tab-menu-btn, body .topbar-cap .tab-menu-btn, body.glass .topbar-cap .tab-menu-btn,
+body.glass.dark .topbar-cap .tab-menu-btn, body.dark .topbar-cap .tab-menu-btn {
+  background: transparent !important; border: none !important; box-shadow: none !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important; color: var(--ink) !important;
+}
 .tab-menu { position:fixed; right:14px; top:64px; display:flex; flex-direction:column; min-width:200px; padding:8px; border-radius:22px; background:var(--cream); border:1px solid var(--line); box-shadow:var(--shadow-md); opacity:0; pointer-events:none; transform-origin:top right; z-index:60; touch-action:none; user-select:none; }
 .tab-menu.show { opacity:1; pointer-events:auto; animation:tabMenuIn .5s cubic-bezier(.3,1.25,.5,1) both; }
 .tab-menu.closing { opacity:0; pointer-events:none; animation:tabMenuOut .26s cubic-bezier(.4,0,.2,1) both; }
@@ -1283,68 +1290,32 @@ body.dark .sync-dot.girando { border-color:rgba(255,255,255,.22); border-top-col
     <div class="section-sub" style="margin-bottom:6px;"><span data-i18n="liga_so_usas">Liga só o que usas. Cada opção aparece nos ecrãs e nos cálculos apenas quando estiver ativa.</span></div>
     <div class="cfg-group">
       <div class="cfg-head"><span data-i18n="impostos">Impostos</span></div>
-    <div class="switch-row">
-      <div class="switch-row-text">
-        <div class="switch-row-title"><span data-i18n="iva_imposto">IVA / Imposto</span></div>
-        <div class="switch-row-sub"><span data-i18n="desc_iva">Desconta o IVA do bruto das apps (Uber/Bolt). Desligado, o IVA não entra nos cálculos nem aparece nos ecrãs.</span></div>
+      <div class="section-sub" style="margin-bottom:10px;">Cada taxa de IVA e comissão vale a partir de uma data e continua até outra regra. Cada ganho usa a taxa do próprio dia, por isso os meses antigos não mudam quando crias uma regra nova (a não ser que a faças retroativa).</div>
+      <div id="taxRulesList"></div>
+      <div style="border-top:1.5px dashed var(--line);margin-top:12px;padding-top:12px;">
+        <div class="section-sub" style="font-weight:700;margin-bottom:8px;">Nova regra</div>
+        <div class="seg" id="taxModeSeg" style="margin-bottom:10px;">
+          <div class="seg-opt active" data-tm="amanha" onclick="pickTaxMode('amanha')">A partir de amanhã</div>
+          <div class="seg-opt" data-tm="hoje" onclick="pickTaxMode('hoje')">A partir de hoje</div>
+          <div class="seg-opt" data-tm="outra" onclick="pickTaxMode('outra')">Outra data</div>
+        </div>
+        <div class="field"><label>Válida desde</label><input type="date" id="taxFrom" onchange="updateTaxAviso()" oninput="updateTaxAviso()" /></div>
+        <div id="taxAviso" class="section-sub" style="font-size:12px;line-height:1.5;margin:-4px 0 12px;"></div>
+        <div class="field"><label>IVA (%)</label><input type="number" id="taxIva" placeholder="0" inputmode="decimal" min="0" max="100" step="0.1" /></div>
+        <div class="field"><label>Comissão da plataforma (%)</label><input type="number" id="taxCom" placeholder="0" inputmode="decimal" min="0" max="100" step="0.1" /></div>
+        <button class="btn btn-primary" onclick="addTaxRule()">Guardar regra</button>
       </div>
-      <div class="switch" id="swIva" onclick="toggleFeature('ivaEnabled')"></div>
-    </div>
-    <div id="ivaFieldsRow">
-
-    <div class="field" style="margin-top:8px;">
-      <label><span data-i18n="taxa_iva">Taxa de IVA (%)</span></label>
-      <div style="position:relative; display:flex; align-items:center;">
-        <input type="number" id="ivaRate" placeholder="0" inputmode="decimal" min="0" max="100" step="0.1"
-          onchange="updateIvaRate(this.value)" style="padding-right:32px;" />
-        <span style="position:absolute;right:12px;font-size:13px;font-weight:700;color:var(--text-muted);">%</span>
-      </div>
-    </div>
-    <div class="section-sub" style="margin-top:6px; font-size:11px; line-height:1.5;">
-      Descontado diretamente do faturamento bruto das apps (Uber/Bolt).
-    </div>
-
-    </div>
-    <div class="switch-row">
-      <div class="switch-row-text">
-        <div class="switch-row-title"><span data-i18n="comissao_plataforma_titulo">Comissão da plataforma</span></div>
-        <div class="switch-row-sub"><span data-i18n="desc_comissao">Desconta a comissão cobrada pela Uber/Bolt sobre o bruto, depois do IVA. Desligada, a comissão não entra nos cálculos.</span></div>
-      </div>
-      <div class="switch" id="swComissao" onclick="toggleFeature('comissaoEnabled')"></div>
-    </div>
-    <div id="comissaoFieldsRow">
-
-    <div class="field" style="margin-top:8px;">
-      <label><span data-i18n="taxa_comissao">Taxa de comissão (%)</span></label>
-      <div style="position:relative; display:flex; align-items:center;">
-        <input type="number" id="comissaoRate" placeholder="0" inputmode="decimal" min="0" max="100" step="0.1"
-          onchange="updateComissaoRate(this.value)" style="padding-right:32px;" />
-        <span style="position:absolute;right:12px;font-size:13px;font-weight:700;color:var(--text-muted);">%</span>
-      </div>
-    </div>
-    <div class="section-sub" style="margin-top:6px; font-size:11px; line-height:1.5;">
-      Descontada após o IVA. Cobrada pela Uber/Bolt sobre o valor bruto.
-    </div>
-
-    </div>
-
     </div>
     <div class="cfg-group">
+    <div class="cfg-head"><span>Metas</span></div>
     <div class="switch-row">
       <div class="switch-row-text">
-        <div class="switch-row-title"><span data-i18n="ativar_metas">Ativar metas de lucro</span></div>
-        <div class="switch-row-sub"><span data-i18n="desc_metas">Define um objetivo de LUCRO (não faturamento) por semana e/ou por mês. Quando ativo, aparece um gráfico de progresso no topo de Estatísticas.</span></div>
+        <div class="switch-row-title"><span>Meta de lucro</span></div>
+        <div class="switch-row-sub"><span>Objetivo de lucro líquido por semana e/ou por mês. Aparece no topo de Estatísticas.</span></div>
       </div>
       <div class="switch" id="goalsEnabledSwitch" onclick="toggleGoalsEnabled()"></div>
     </div>
     <div id="goalsFieldsRow" style="display:none;">
-      <div class="field" style="margin-top:8px;">
-        <label><span data-i18n="meta_base">Base da meta</span></label>
-        <div class="seg" id="goalBaseSeg">
-          <div class="seg-opt" data-b="lucro" onclick="setGoalBase('lucro')"><span data-i18n="base_lucro">Lucro</span></div>
-          <div class="seg-opt" data-b="bruto" onclick="setGoalBase('bruto')"><span data-i18n="base_bruto">Bruto</span></div>
-        </div>
-      </div>
       <div class="field" style="margin-top:8px;">
         <label><span data-i18n="m_meta_min_mensal">Meta mínima mensal (€)</span></label>
         <div class="field-money"><input type="number" id="monthlyMinInput" placeholder="0,00" inputmode="decimal" onchange="updateMonthlyMin(this.value)" /></div>
@@ -1361,12 +1332,25 @@ body.dark .sync-dot.girando { border-color:rgba(255,255,255,.22); border-top-col
         <label><span data-i18n="meta_semanal_eur">Meta alvo semanal (€)</span></label>
         <div class="field-money"><input type="number" id="weeklyGoalInput" placeholder="0,00" inputmode="decimal" onchange="updateWeeklyGoal(this.value)" /></div>
       </div>
-      <div class="section-sub" style="margin-top:6px; font-size:11px; line-height:1.5;">
-        <span data-i18n="m_meta_ajuda">Comparado com o lucro líquido do mês/semana em curso. Em branco (ou 0) usa as despesas fixas do período como mínimo. Na semana entram despesas fixas semanais (valor cheio) e diárias (só nos dias com registro) — as mensais não são divididas, ficam só na visão Mês.</span>
+      <div class="section-sub" style="margin-top:6px; font-size:11px; line-height:1.5;"><span data-i18n="m_meta_ajuda">Comparado com o lucro líquido do mês/semana em curso. Em branco (ou 0) usa as despesas fixas do período como mínimo.</span></div>
+    </div>
+    <div class="switch-row" style="margin-top:14px;">
+      <div class="switch-row-text">
+        <div class="switch-row-title"><span>Meta de bruto</span></div>
+        <div class="switch-row-sub"><span>Objetivo de faturamento bruto (apps + pessoal, antes de taxas e despesas) por semana e/ou por mês. Pode estar ativa junto com a de lucro.</span></div>
+      </div>
+      <div class="switch" id="grossGoalsEnabledSwitch" onclick="toggleGrossGoalsEnabled()"></div>
+    </div>
+    <div id="grossGoalsFieldsRow" style="display:none;">
+      <div class="field" style="margin-top:8px;">
+        <label><span>Meta de bruto mensal (€)</span></label>
+        <div class="field-money"><input type="number" id="grossMonthlyGoalInput" placeholder="0,00" inputmode="decimal" onchange="updateGrossMonthlyGoal(this.value)" /></div>
+      </div>
+      <div class="field">
+        <label><span>Meta de bruto semanal (€)</span></label>
+        <div class="field-money"><input type="number" id="grossWeeklyGoalInput" placeholder="0,00" inputmode="decimal" onchange="updateGrossWeeklyGoal(this.value)" /></div>
       </div>
     </div>
-
-
     </div>
     <div class="cfg-group">
       <div class="cfg-head"><span data-i18n="turnos">Turnos</span></div>
@@ -1841,11 +1825,11 @@ const I18N = {
     despesas_variaveis_sub:"Combustível, manutenção, lavagem e outras despesas. Registe o valor gasto por dia.",
     total_despesas_mes:"Total de despesas do mês",
     fixas_variaveis:"fixas + variáveis",
-    lucro_liquido:"Lucro líquido",
+    lucro_liquido:"Líquido",
     faltou:"Faltou",
     bruto_apps:"Faturamento bruto (apps)",
     combustivel:"Combustível",
-    liquido:"Líquido",
+    liquido:"Após taxas e combustível",
     outras_despesas_variaveis:"Outras despesas variáveis",
     pessoal_particular:"Pessoal (Particular/Outros)",
     valor_invalido:"Digite um valor válido",
@@ -1928,10 +1912,10 @@ const I18N = {
     km_sub:"Lucro do período ÷ km registados",
     legenda:"Verde = ganhos · Vermelho = despesas",
     legenda_fixas:"Verde = ganhos · Vermelho = despesas (fixas diárias/semanais + variáveis)",
-    liquido_total:"Líquido total",
-    liquido_tvde:"Líquido TVDE",
-    liquido_tvde_taxas:"Líquido TVDE (após taxas)",
-    lucro_de:"Lucro de",
+    liquido_total:"Após taxas e combustível",
+    liquido_tvde:"Após taxas e combustível (TVDE)",
+    liquido_tvde_taxas:"Após taxas (TVDE)",
+    lucro_de:"Líquido de",
     lucro_dia_sub:"Lucro líquido de cada dia da semana",
     lucro_por_dia:"Lucro por dia",
     lucro_por_semana:"Lucro por semana",
@@ -2214,10 +2198,10 @@ const I18N = {
     m_fixas_dia_semana:"🏠 Despesas fixas (diárias/semanais)",
     m_tentar_bio:"👤 Tentar biometria de novo",
     m_brincadeira_forcar:"👻 Vai forçar a brincadeira na próxima abertura",
-    m_lucro_semana:"💰 Lucro da semana",
-    m_lucro_ano:"💰 Lucro do ano",
-    m_lucro_dia:"💰 Lucro do dia",
-    m_lucro_mes:"💰 Lucro do mês",
+    m_lucro_semana:"💧 Líquido da semana",
+    m_lucro_ano:"💧 Líquido do ano",
+    m_lucro_dia:"💧 Líquido do dia",
+    m_lucro_mes:"💧 Líquido do mês",
     m_guardar_imagem:"💾 Guardar imagem",
     m_forcar_resumo_prox:"📊 Forçar resumo na próxima abertura",
     m_planilha_excel:"📊 Planilha Excel (.xlsx)",
@@ -2391,7 +2375,7 @@ const I18N = {
 // Esquema de versão: de volta ao pré-1.0 (0.x.x) — a v1.0.0 fica
 // reservada para o lançamento com assinatura paga completa. A numeração
 // 4.x.x usada temporariamente para a integração Firebase foi abandonada.
-const APP_VERSION = '1.0.4b';
+const APP_VERSION = '1.0.6';
 
 // ---------------------------------------------------------------
 // IDIOMA — português (pt) e inglês (en). Escolha guardada neste aparelho (localSettings.lang).
@@ -3775,9 +3759,22 @@ async function migrarLocalParaV1(){
 async function lerStateV1(){
   try{ const r = await window.storage.get(STATE_V1_KEY); return r && r.value ? JSON.parse(r.value) : null; }catch(e){ return null; }
 }
+// Dados vindos da nuvem ou de um ficheiro: os valores passam a ser números não negativos (texto ou lixo viram 0).
+function sanitizeData(d){
+  const num = v => { const n = Number(v); return (isFinite(n) && n >= 0) ? n : 0; };
+  (d.bills || []).forEach(b => { if(b) b.defaultAmount = num(b.defaultAmount); });
+  Object.keys(d.monthData || {}).forEach(k => {
+    const m = d.monthData[k] || {};
+    (m.earnings || []).forEach(e => { if(e) e.amount = num(e.amount); });
+    (m.variableExpenses || []).forEach(e => { if(e) e.amount = num(e.amount); });
+    Object.keys(m.billOverrides || {}).forEach(id => { m.billOverrides[id] = num(m.billOverrides[id]); });
+    Object.keys(m.billsPaid || {}).forEach(id => { if(m.billsPaid[id]) m.billsPaid[id].amount = num(m.billsPaid[id].amount); });
+  });
+  return d;
+}
 function resolveIncomingPayload(raw){
-  if(raw && raw.schemaVersion === 1) return denormalizeFromSchemaV1(raw);
-  return raw;
+  const d = (raw && raw.schemaVersion === 1) ? denormalizeFromSchemaV1(raw) : raw;
+  return d ? sanitizeData(d) : d;
 }
 
 async function finishCloudSync(decoded){
@@ -4396,6 +4393,8 @@ async function loadAll(){
   await loadDeletedIdsFromStorage();
   try{ await migrarLocalParaV1(); }catch(e){ console.warn('Migração v1 falhou:', e); }
   await loadFromLocalStorage();
+  migrateGoalBase();
+  migrateTaxRules();
   applyTabVisibility();
   if(repairTurnoList()){ persistLocalOnlySilently(); scheduleCloudPush(); }
   applyAllAppearance();
@@ -4571,6 +4570,7 @@ async function applyState(st){
   if(!profile.photo && fotoLocal) profile.photo = fotoLocal;
   if(profile.vehicle) delete profile.vehicle;
   repairTurnoList();
+  migrateTaxRules();
   if(profile.syncUrl) syncUrl = profile.syncUrl;
   Object.keys(monthData).forEach(k => {
     const e = monthData[k];
@@ -5290,7 +5290,7 @@ function ensureTopMenuButtons(visivel){
       b.className = 'tab-menu-btn';
       b.setAttribute('aria-label', 'Mais abas');
       b.onclick = toggleTabMenu;
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4.5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19.5" cy="12" r="2.2"/></svg>';
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
       cap.appendChild(b);
     }
   });
@@ -5976,6 +5976,8 @@ function renderSettings(){
   if(vEl) vEl.textContent = APP_VERSION;
   renderSyncUrlUI();
   renderCustomPlatformsList();
+  renderTaxRules();
+  if(document.getElementById('taxFrom') && !document.getElementById('taxFrom').value) pickTaxMode(taxMode);
 
   const photoSrc = currentPhotoUrl();
   const avatarText = photoSrc ? '' : ((profile.name||'').trim().charAt(0) || '?').toUpperCase();
@@ -6047,10 +6049,6 @@ function renderSettings(){
     `).join('');
   }
 
-  const ivaEl = document.getElementById('ivaRate');
-  if(ivaEl) ivaEl.value = profile.ivaRate || '';
-  const comEl = document.getElementById('comissaoRate');
-  if(comEl) comEl.value = profile.comissaoRate || '';
 
   const swTurno = document.getElementById('swTurno');
   if(swTurno) swTurno.className = 'switch' + (showTurno() ? ' on' : '');
@@ -6073,14 +6071,6 @@ function renderSettings(){
       if(basicMode()) bb.insertAdjacentHTML('beforeend', `<div id="bbBuy"><button onclick="openRenovarSheet()" style="margin-top:8px;padding:8px 14px;border-radius:var(--r-full);border:none;background:var(--vault);color:#fff;font-weight:700;font-size:12px;cursor:pointer;">${tr('comprar_acesso')}</button></div>`);
     }
   }
-  const swCom = document.getElementById('swComissao');
-  if(swCom) swCom.className = 'switch' + (comissaoOn() ? ' on' : '');
-  const comFieldsRow = document.getElementById('comissaoFieldsRow');
-  if(comFieldsRow) comFieldsRow.style.display = comissaoOn() ? 'block' : 'none';
-  const swIva = document.getElementById('swIva');
-  if(swIva) swIva.className = 'switch' + (ivaOn() ? ' on' : '');
-  const ivaFieldsRow = document.getElementById('ivaFieldsRow');
-  if(ivaFieldsRow) ivaFieldsRow.style.display = ivaOn() ? 'block' : 'none';
   const tnRow = document.getElementById('turnoNamesRow');
   if(tnRow){
     tnRow.style.display = showTurno() ? 'block' : 'none';
@@ -6123,11 +6113,18 @@ function renderSettings(){
   if(swGlass) swGlass.className = 'switch' + (localSettings.liquidGlass === true ? ' on' : '');
   const swDaily = document.getElementById('swDailySummary');
   if(swDaily) swDaily.className = 'switch' + (featureOn('dailySummaryEnabled') ? ' on' : '');
-  document.querySelectorAll('#goalBaseSeg .seg-opt').forEach(el => el.classList.toggle('active', el.dataset.b === goalBase()));
   const goalsSw = document.getElementById('goalsEnabledSwitch');
   if(goalsSw) goalsSw.className = 'switch' + (profile.goalsEnabled ? ' on' : '');
   const goalsFieldsRow = document.getElementById('goalsFieldsRow');
   if(goalsFieldsRow) goalsFieldsRow.style.display = profile.goalsEnabled ? 'block' : 'none';
+  const grossSw = document.getElementById('grossGoalsEnabledSwitch');
+  if(grossSw) grossSw.className = 'switch' + (profile.grossGoalsEnabled ? ' on' : '');
+  const grossRow = document.getElementById('grossGoalsFieldsRow');
+  if(grossRow) grossRow.style.display = profile.grossGoalsEnabled ? 'block' : 'none';
+  const gMEl = document.getElementById('grossMonthlyGoalInput');
+  if(gMEl) gMEl.value = profile.grossMonthlyGoal || '';
+  const gWEl = document.getElementById('grossWeeklyGoalInput');
+  if(gWEl) gWEl.value = profile.grossWeeklyGoal || '';
   const monthlyGoalEl = document.getElementById('monthlyGoalInput');
   if(monthlyGoalEl) monthlyGoalEl.value = profile.monthlyGoal || '';
   const weeklyGoalEl = document.getElementById('weeklyGoalInput');
@@ -6184,33 +6181,10 @@ function renderSettings(){
   }
 }
 
-function updateIvaRate(value){
-  if(readOnlyGuard()) return;
-  profile.ivaRate = parseFloat(value) || 0;
-  persistProfile();
-  renderGanhos(); renderDespesas();
-  showToast(`IVA ${profile.ivaRate > 0 ? profile.ivaRate + '%' : 'desativado'}`);
-}
-function updateComissaoRate(value){
-  if(readOnlyGuard()) return;
-  profile.comissaoRate = parseFloat(value) || 0;
-  persistProfile();
-  renderGanhos(); renderDespesas();
-  showToast(`Comissão ${profile.comissaoRate > 0 ? profile.comissaoRate + '%' : 'desativada'}`);
-}
 
 // --- METAS (semanal/mensal) — configuráveis em "Você", exibidas como
 // gráfico de progresso em Estatísticas (ver renderStatsMonth/renderStatsWeek
 // e goalProgressHTML). Guardadas em profile, sincronizadas normalmente.
-// Base da meta: 'lucro' (padrão) ou 'bruto'. Guardada no perfil (sincronizada).
-function goalBase(){ return profile.goalBase === 'bruto' ? 'bruto' : 'lucro'; }
-async function setGoalBase(v){
-  if(readOnlyGuard()) return;
-  profile.goalBase = v === 'bruto' ? 'bruto' : 'lucro';
-  await persistProfile();
-  renderSettings();
-  showToast(profile.goalBase === 'bruto' ? 'Meta sobre o bruto' : 'Meta sobre o lucro');
-}
 async function toggleGoalsEnabled(){
   if(readOnlyGuard()) return;
   profile.goalsEnabled = !profile.goalsEnabled;
@@ -6316,7 +6290,7 @@ function resumoCartoesHTML(items, expenses){
   const part = items.filter(e => !isTvdePlatform(e.platform)).reduce((s,e) => s + (e.amount||0), 0);
   const comb = combustivelAmount(expenses);
   const varOther = expenses.filter(e => e.category !== 'combustivel').reduce((s,e) => s + (e.amount||0), 0);
-  const iva = ivaAmount(apps), com = comissaoAmount(apps);
+  const iva = impostosDe(items).iva, com = impostosDe(items).com;
   const liquido = (apps - iva - com) - comb + part;
   const lucro = liquido - varOther;
   const km = sumKm(items);
@@ -6384,36 +6358,75 @@ async function removeCustomPlatform(key){
 // Semana) quando profile.goalsEnabled e a respetiva meta > 0. Compara o
 // lucro líquido do período em curso com a meta definida.
 function goalProgressHTML(current, minimo, alvo, label){
-  // alvo: meta de lucro (se não definida, usa o mínimo). minimo: meta mínima (por omissão, as despesas fixas).
+  // alvo: meta definida pelo utilizador. minimo: piso opcional (no lucro, as despesas fixas do período).
+  // Sem alvo, usa o mínimo como meta. Sem nenhum dos dois, não mostra nada.
   const meta = alvo && alvo > 0 ? alvo : (minimo && minimo > 0 ? minimo : 0);
   if(meta <= 0) return '';
-  const min = Math.min(minimo && minimo > 0 ? minimo : 0, meta);
+  const temMin = minimo && minimo > 0 && minimo < meta;
+  const min = temMin ? minimo : 0;
   const pct = Math.max(0, Math.min(100, Math.round((current / meta) * 100)));
   const pctMin = Math.round((min / meta) * 100);
   const atingiu = current >= meta;
-  const acimaMin = current >= min;
-  const cor = atingiu ? 'var(--vault-light)' : (acimaMin ? 'var(--brass)' : 'var(--terracotta)');
-  const estado = atingiu ? tr('meta_atingida')
-    : (acimaMin ? `${tr('m_acima_min')} ${tr('faltam')} ${fmt(meta - current)} ${tr('m_para_alvo')}`
-                : `${tr('m_abaixo_min')} ${tr('faltam')} ${fmt(min - current)} ${tr('m_para_min')}`);
+  const cor = atingiu ? 'var(--vault-light)' : (temMin && current < min ? 'var(--terracotta)' : 'var(--brass)');
+  let estado;
+  if(atingiu) estado = tr('meta_atingida');
+  else if(temMin && current < min) estado = `${tr('m_abaixo_min')} ${tr('faltam')} ${fmt(min - current)} ${tr('m_para_min')}`;
+  else if(temMin) estado = `${tr('m_acima_min')} ${tr('faltam')} ${fmt(meta - current)} ${tr('m_para_alvo')}`;
+  else estado = `${tr('faltam')} ${fmt(meta - current)} ${tr('m_para_alvo')}`;
+  const linhaMin = temMin ? `${tr('m_minimo')}: ${fmt(min)}<br>` : '';
   return `
   <div class="chart-box" style="margin-bottom:14px;">
     <div class="chart-box-title">🎯 ${escapeHtml(label)}</div>
     <div class="chart-box-sub">${estado}</div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;">
       <span style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:20px;">${fmt(current)}</span>
-      <span style="font-size:12px;color:var(--text-muted);text-align:right;">${tr('m_minimo')}: ${fmt(min)}<br>${tr('m_alvo')}: ${fmt(meta)}</span>
+      <span style="font-size:12px;color:var(--text-muted);text-align:right;">${linhaMin}${tr('m_alvo')}: ${fmt(meta)}</span>
     </div>
     <div style="position:relative;">
       <div class="goal-bar-bg" style="background:var(--cream-2);border-radius:100px;height:14px;overflow:hidden;">
         <div style="width:${pct}%;height:100%;border-radius:100px;background:${cor};transition:width 0.3s ease;"></div>
       </div>
-      ${min > 0 && min < meta ? `<div style="position:absolute;top:-4px;bottom:-4px;left:${pctMin}%;width:2px;background:var(--ink);opacity:.6;"></div>` : ''}
+      ${temMin ? `<div style="position:absolute;top:-4px;bottom:-4px;left:${pctMin}%;width:2px;background:var(--ink);opacity:.6;"></div>` : ''}
     </div>
     <div style="text-align:right;margin-top:6px;font-size:12px;font-weight:700;color:${atingiu?'var(--vault-light)':'var(--text-muted)'};">${pct}%</div>
   </div>`;
 }
 
+async function toggleGrossGoalsEnabled(){
+  if(readOnlyGuard()) return;
+  profile.grossGoalsEnabled = !profile.grossGoalsEnabled;
+  await persistProfile();
+  renderSettings();
+  showToast(profile.grossGoalsEnabled ? 'Meta de bruto ativada' : 'Meta de bruto desativada');
+}
+async function updateGrossMonthlyGoal(value){
+  if(readOnlyGuard()) return;
+  profile.grossMonthlyGoal = parseFloat(value) || 0;
+  await persistProfile();
+  showToast(profile.grossMonthlyGoal > 0 ? `Meta de bruto mensal: ${fmt(profile.grossMonthlyGoal)}` : 'Meta de bruto mensal removida');
+}
+async function updateGrossWeeklyGoal(value){
+  if(readOnlyGuard()) return;
+  profile.grossWeeklyGoal = parseFloat(value) || 0;
+  await persistProfile();
+  showToast(profile.grossWeeklyGoal > 0 ? `Meta de bruto semanal: ${fmt(profile.grossWeeklyGoal)}` : 'Meta de bruto semanal removida');
+}
+// Migração: versões anteriores tinham uma única meta com "base" lucro/bruto. Passa-se para duas metas independentes.
+function migrateGoalBase(){
+  if(profile.goalBase === undefined) return;
+  if(profile.goalBase === 'bruto'){
+    profile.grossGoalsEnabled = !!profile.goalsEnabled;
+    profile.grossMonthlyGoal = profile.monthlyGoal || 0;
+    profile.grossWeeklyGoal = profile.weeklyGoal || 0;
+    profile.goalsEnabled = false;
+    profile.monthlyGoal = 0;
+    profile.weeklyGoal = 0;
+    profile.monthlyMin = 0;
+    profile.weeklyMin = 0;
+  }
+  delete profile.goalBase;
+  persistProfile();
+}
 function commitProfileName(value){
   if(readOnlyGuard()) return;
   const name = (value || '').trim();
@@ -6666,8 +6679,8 @@ async function exportDataToExcel(){
       const entry = ensureMonthEntry(mKey);
       entry.earnings.forEach(e => {
         const tvde = isTvdePlatform(e.platform);
-        const iva = tvde ? ivaAmount(e.amount) : 0;
-        const com = tvde ? comissaoAmount(e.amount) : 0;
+        const iva = tvde ? impostosDe([e]).iva : 0;
+        const com = tvde ? impostosDe([e]).com : 0;
         ganhosRows.push({
           'Data': e.date || '',
           'Plataforma': platformLabel(e.platform),
@@ -6711,8 +6724,8 @@ async function exportDataToExcel(){
       const entry = ensureMonthEntry(mKey);
       const apps = entry.earnings.filter(e=>isTvdePlatform(e.platform)).reduce((s,e)=>s+(e.amount||0),0);
       const pessoal = entry.earnings.filter(e=>!isTvdePlatform(e.platform)).reduce((s,e)=>s+(e.amount||0),0);
-      const iva = ivaAmount(apps);
-      const com = comissaoAmount(apps);
+      const iva = impostosDe(entry.earnings).iva;
+      const com = impostosDe(entry.earnings).com;
       const comb = entry.variableExpenses.filter(e=>e.category==='combustivel').reduce((s,e)=>s+(e.amount||0),0);
       const varOutras = entry.variableExpenses.filter(e=>e.category!=='combustivel').reduce((s,e)=>s+(e.amount||0),0);
       const fixas = totalFixedBills(entry, mKey);
@@ -7053,7 +7066,7 @@ function lucroDoPeriodo(earnings, expenses, fixas){
   const part = earnings.filter(e => !isTvdePlatform(e.platform)).reduce((s,e) => s + (e.amount||0), 0);
   const comb = combustivelAmount(expenses);
   const varOther = expenses.filter(e => e.category !== 'combustivel').reduce((s,e) => s + (e.amount||0), 0);
-  const liquido = (apps - ivaAmount(apps) - comissaoAmount(apps)) - comb + part;
+  const liquido = (apps - impostosDe(earnings).iva - impostosDe(earnings).com) - comb + part;
   return { bruto: apps + part, lucro: liquido - fixas - varOther };
 }
 function deltaHTML(cur, prev){
@@ -7216,16 +7229,6 @@ function changeStatsYear(delta){
 }
 
 // --- IVA / Comissão (impostos aplicados sobre bruto Uber+Bolt) ---
-function ivaAmount(grossEarnings){
-  const rate = ivaRate();
-  return grossEarnings * (rate / 100);
-}
-function ivaRate(){ return ivaOn() ? (parseFloat(profile.ivaRate) || 0) : 0; }
-function comissaoAmount(grossEarnings){
-  const rate = comissaoRate();
-  return grossEarnings * (rate / 100);
-}
-function comissaoRate(){ return comissaoOn() ? (parseFloat(profile.comissaoRate) || 0) : 0; }
 
 function ganhosAppsAmount(items){
   return items.filter(e => isTvdePlatform(e.platform)).reduce((s,e)=>s+(e.amount||0),0);
@@ -7233,13 +7236,113 @@ function ganhosAppsAmount(items){
 function ganhosParticularsAmount(items){
   return items.filter(e => e.platform === 'particular' || e.platform === 'outros').reduce((s,e)=>s+(e.amount||0),0);
 }
+
+// ---------- Impostos por data (IVA e comissão) ----------
+// Cada regra vale a partir de uma data (inclusive) até à regra seguinte, e cada ganho usa a regra do próprio dia.
+// Antes da primeira regra não há imposto. Guardado em profile.taxRules: [{ from:'AAAA-MM-DD', iva:%, com:% }].
+function taxRules(){
+  return (Array.isArray(profile.taxRules) ? profile.taxRules : [])
+    .filter(r => r && /^\d{4}-\d{2}-\d{2}$/.test(r.from || '') && isFinite(+r.iva) && isFinite(+r.com))
+    .map(r => ({ from: r.from, iva: Math.min(100, Math.max(0, +r.iva)), com: Math.min(100, Math.max(0, +r.com)) }))
+    .sort((a,b) => a.from.localeCompare(b.from));
+}
+function taxRateOn(dateIso){
+  let r = { iva: 0, com: 0 };
+  taxRules().forEach(x => { if(x.from <= dateIso) r = x; });
+  return r;
+}
+// IVA e comissão de uma lista de ganhos: só plataformas TVDE, cada uma pela taxa do seu dia.
+function impostosDe(items){
+  let iva = 0, com = 0;
+  (items || []).forEach(e => {
+    if(!isTvdePlatform(e.platform)) return;
+    const r = taxRateOn(e.date || isoDateFromTs(e.ts));
+    const a = e.amount || 0;
+    iva += a * r.iva / 100;
+    com += a * r.com / 100;
+  });
+  return { iva, com };
+}
+// Percentagem efetiva de um imposto sobre a base (para os rótulos, quando as taxas mudam no período).
+function pctEf(valor, base){ return base > 0 ? Math.round(valor / base * 10000) / 100 : 0; }
+// Migração: a versão anterior tinha uma taxa única para tudo. Passa a ser uma regra desde o início (sem data concreta).
+function migrateTaxRules(){
+  if(Array.isArray(profile.taxRules)) return;
+  const iva = profile.ivaEnabled === false ? 0 : (parseFloat(profile.ivaRate) || 0);
+  const com = profile.comissaoEnabled === false ? 0 : (parseFloat(profile.comissaoRate) || 0);
+  profile.taxRules = (iva > 0 || com > 0) ? [{ from: '1900-01-01', iva, com }] : [];
+  delete profile.ivaRate; delete profile.comissaoRate; delete profile.ivaEnabled; delete profile.comissaoEnabled;
+  persistProfile();
+}
+let taxMode = 'amanha';
+function pickTaxMode(m){
+  taxMode = m;
+  document.querySelectorAll('#taxModeSeg .seg-opt').forEach(el => el.classList.toggle('active', el.dataset.tm === m));
+  const inp = document.getElementById('taxFrom');
+  if(inp){
+    if(m === 'amanha') inp.value = isoDate(addDays(new Date(), 1));
+    else if(m === 'hoje') inp.value = isoDate(new Date());
+  }
+  updateTaxAviso();
+}
+function dataLonga(iso){ return dateFromIso(iso).toLocaleDateString(LOCALE(), { day:'2-digit', month:'long', year:'numeric' }); }
+function updateTaxAviso(){
+  const el = document.getElementById('taxAviso');
+  const d = document.getElementById('taxFrom')?.value;
+  if(!el) return;
+  if(!d){ el.textContent = ''; return; }
+  const hoje = isoDate(new Date());
+  if(d < hoje){
+    const n = earningsInRange(d, hoje).filter(e => isTvdePlatform(e.platform)).length;
+    el.innerHTML = `⚠️ <strong>Retroativo a ${dataLonga(d)}</strong>: passa a contar desde esse dia, incluindo ${n} ganho(s) já registados. Os totais desses meses vão mudar.`;
+  } else if(d === hoje){
+    el.textContent = `Vale a partir de hoje (${dataLonga(d)}).`;
+  } else {
+    el.textContent = `Vale a partir de ${dataLonga(d)}. Os ganhos anteriores a essa data continuam sem imposto.`;
+  }
+}
+async function addTaxRule(){
+  if(readOnlyGuard()) return;
+  const from = document.getElementById('taxFrom').value;
+  const iva = parseFloat(document.getElementById('taxIva').value) || 0;
+  const com = parseFloat(document.getElementById('taxCom').value) || 0;
+  if(!from){ showToast('Escolhe a data'); return; }
+  if(iva < 0 || iva > 100 || com < 0 || com > 100){ showToast('As taxas têm de estar entre 0 e 100'); return; }
+  const hoje = isoDate(new Date());
+  if(from < hoje){
+    const n = earningsInRange(from, hoje).filter(e => isTvdePlatform(e.platform)).length;
+    if(!confirm(`Retroativo a ${dataLonga(from)}: ${n} ganho(s) passam a ter IVA ${iva}% e comissão ${com}%. Os totais desses meses vão mudar. Confirmar?`)) return;
+  }
+  profile.taxRules = (profile.taxRules || []).filter(r => r.from !== from).concat([{ from, iva, com }]);
+  await persistProfile();
+  renderSettings();
+  showToast('Regra guardada');
+}
+async function removeTaxRule(from){
+  if(readOnlyGuard()) return;
+  if(!confirm('Remover esta regra? Os ganhos desse período passam a usar a regra anterior.')) return;
+  profile.taxRules = (profile.taxRules || []).filter(r => r.from !== from);
+  await persistProfile();
+  renderSettings();
+}
+function renderTaxRules(){
+  const box = document.getElementById('taxRulesList');
+  if(!box) return;
+  const rules = taxRules();
+  box.innerHTML = rules.length ? rules.slice().reverse().map(r => {
+    const desde = r.from < '2000' ? 'Desde o início' : 'Desde ' + dataLonga(r.from);
+    return `<div class="income-row-compact" style="margin-bottom:8px;">
+      <div style="flex:1;"><div class="income-name">${desde}</div><div class="income-sub">IVA ${r.iva}% · Comissão ${r.com}%</div></div>
+      <div class="bill-delete" onclick="removeTaxRule('${r.from}')" title="Remover">✕</div></div>`;
+  }).join('') : '<div class="empty-note">Sem IVA nem comissão. Adiciona uma regra quando começares a ter imposto.</div>';
+}
 function combustivelAmount(expenses){
   return expenses.filter(e => e.category === 'combustivel').reduce((s,e)=>s+(e.amount||0),0);
 }
 function computeLiquido(items, expenses){
   const apps = ganhosAppsAmount(items);
-  const iva  = ivaAmount(apps);
-  const com  = comissaoAmount(apps);
+  const iva  = impostosDe(items).iva;
+  const com  = impostosDe(items).com;
   const comb = combustivelAmount(expenses);
   const part = ganhosParticularsAmount(items);
   return (apps - iva - com) - comb + part;
@@ -7247,8 +7350,8 @@ function computeLiquido(items, expenses){
 function computeLiquidoFromEntry(entry){
   const apps = entry.earnings.filter(e=>isTvdePlatform(e.platform)).reduce((s,e)=>s+(e.amount||0),0);
   const comb = entry.variableExpenses.filter(e=>e.category==='combustivel').reduce((s,e)=>s+(e.amount||0),0);
-  const iva  = ivaAmount(apps);
-  const com  = comissaoAmount(apps);
+  const iva  = impostosDe(entry.earnings).iva;
+  const com  = impostosDe(entry.earnings).com;
   const part = entry.earnings.filter(e=>!isTvdePlatform(e.platform)).reduce((s,e)=>s+(e.amount||0),0);
   return (apps - iva - com) - comb + part;
 }
@@ -7275,10 +7378,10 @@ function renderStatsDay(){
   const brutoPart = part.reduce((s,e)=>s+(e.amount||0),0);
   const comb      = combustivelAmount(expenses);
   const varOther  = expenses.filter(e=>e.category!=='combustivel').reduce((s,e)=>s+(e.amount||0),0);
-  const iva       = ivaAmount(brutoTVDE);
-  const ivaVal    = ivaRate();
-  const com       = comissaoAmount(brutoTVDE);
-  const comVal    = comissaoRate();
+  const iva       = impostosDe(items).iva;
+  const ivaVal    = pctEf(iva, brutoTVDE);
+  const com       = impostosDe(items).com;
+  const comVal    = pctEf(com, brutoTVDE);
   const liquido   = (brutoTVDE - iva - com) - comb + brutoPart;
   const lucro     = liquido - varOther;
   const totalUber = sumByPlatform(items,'uber'), totalBolt = sumByPlatform(items,'bolt');
@@ -7290,7 +7393,7 @@ function renderStatsDay(){
     ${ivaVal>0&&brutoTVDE>0?`<div class="stat-card"><div class="stat-card-label">IVA (${ivaVal}%)</div><div class="stat-card-value negative">− ${fmt(iva)}</div></div>`:''}
     ${comVal>0&&brutoTVDE>0?`<div class="stat-card"><div class="stat-card-label">Comissão (${comVal}%)</div><div class="stat-card-value negative">− ${fmt(com)}</div></div>`:''}
     ${brutoPart>0?`<div class="stat-card"><div class="stat-card-label">🚘 ${tr('pessoal')}</div><div class="stat-card-value">${fmt(brutoPart)}</div></div>`:''}
-    <div class="stat-card"><div class="stat-card-label">💧 Líquido</div><div class="stat-card-value">${fmt(liquido)}</div></div>
+    <div class="stat-card"><div class="stat-card-label">Após taxas e combustível</div><div class="stat-card-value">${fmt(liquido)}</div></div>
     ${varOther>0?`<div class="stat-card"><div class="stat-card-label">${tr('outras_despesas')}</div><div class="stat-card-value negative">− ${fmt(varOther)}</div></div>`:''}
     <div class="stat-card" style="border-color:var(--vault);"><div class="stat-card-label">${tr('m_lucro_dia')}</div><div class="stat-card-value ${lucro<0?'negative':''}">${fmt(lucro)}</div></div>
   </div>`;
@@ -7328,10 +7431,10 @@ function renderStatsWeek(){
   const brutoPart = part.reduce((s,e)=>s+(e.amount||0),0);
   const comb      = combustivelAmount(expenses);
   const varOther  = expenses.filter(e=>e.category!=='combustivel').reduce((s,e)=>s+(e.amount||0),0);
-  const iva       = ivaAmount(brutoTVDE);
-  const ivaVal    = ivaRate();
-  const com       = comissaoAmount(brutoTVDE);
-  const comVal    = comissaoRate();
+  const iva       = impostosDe(items).iva;
+  const ivaVal    = pctEf(iva, brutoTVDE);
+  const com       = impostosDe(items).com;
+  const comVal    = pctEf(com, brutoTVDE);
   const liquido   = (brutoTVDE - iva - com) - comb + brutoPart;
   // Despesas fixas diárias/semanais contam aqui pelo valor real (× dias/×1),
   // não por rateio — bills mensais ficam de fora de propósito.
@@ -7342,13 +7445,12 @@ function renderStatsWeek(){
 
   let html = '';
   if(profile.goalsEnabled){
-    // Sem meta semanal definida, a meta mínima passa a ser as próprias
-    // despesas fixas diárias/semanais da semana (mesmo valor já descontado
-    // do lucro acima) — não há rateio de despesas mensais aqui.
-    const emBruto = goalBase() === 'bruto';
-    const minSemanal = emBruto ? (profile.weeklyMin || 0) : (profile.weeklyMin > 0 ? profile.weeklyMin : fixasSemanaReal);
-    html += goalProgressHTML(emBruto ? (brutoTVDE + brutoPart) : lucro, minSemanal, profile.weeklyGoal,
-      tr(emBruto ? 'meta_semanal_bruto' : 'meta_semanal'));
+    // Lucro semanal: sem meta alvo, o mínimo são as despesas fixas diárias/semanais desta semana.
+    const minSemanal = profile.weeklyMin > 0 ? profile.weeklyMin : fixasSemanaReal;
+    html += goalProgressHTML(lucro, minSemanal, profile.weeklyGoal, tr('meta_semanal'));
+  }
+  if(profile.grossGoalsEnabled){
+    html += goalProgressHTML(brutoTVDE + brutoPart, 0, profile.grossWeeklyGoal, tr('meta_semanal_bruto'));
   }
   html += `<div class="stat-cards">
     ${brutoTVDE>0?`<div class="stat-card"><div class="stat-card-label">${tr('m_bruto_tvde_emoji')}</div><div class="stat-card-value">${fmt(brutoTVDE)}</div></div>`:''}
@@ -7356,7 +7458,7 @@ function renderStatsWeek(){
     ${ivaVal>0&&brutoTVDE>0?`<div class="stat-card"><div class="stat-card-label">IVA (${ivaVal}%)</div><div class="stat-card-value negative">− ${fmt(iva)}</div></div>`:''}
     ${comVal>0&&brutoTVDE>0?`<div class="stat-card"><div class="stat-card-label">Comissão (${comVal}%)</div><div class="stat-card-value negative">− ${fmt(com)}</div></div>`:''}
     ${brutoPart>0?`<div class="stat-card"><div class="stat-card-label">🚘 ${tr('pessoal')}</div><div class="stat-card-value">${fmt(brutoPart)}</div></div>`:''}
-    <div class="stat-card"><div class="stat-card-label">💧 Líquido</div><div class="stat-card-value">${fmt(liquido)}</div></div>
+    <div class="stat-card"><div class="stat-card-label">Após taxas e combustível</div><div class="stat-card-value">${fmt(liquido)}</div></div>
     ${varOther>0?`<div class="stat-card"><div class="stat-card-label">${tr('outras_despesas')}</div><div class="stat-card-value negative">− ${fmt(varOther)}</div></div>`:''}
     ${fixasSemanaReal>0?`<div class="stat-card"><div class="stat-card-label">${tr('m_fixas_dia_semana')}</div><div class="stat-card-value negative">− ${fmt(fixasSemanaReal)}</div></div>`:''}
     <div class="stat-card" style="border-color:var(--vault);"><div class="stat-card-label">${tr('m_lucro_semana')}</div><div class="stat-card-value ${lucro<0?'negative':''}">${fmt(lucro)}</div></div>
@@ -7369,7 +7471,7 @@ function renderStatsWeek(){
     const dPart = items.filter(x=>x.date===dIso&&(!isTvdePlatform(x.platform))).reduce((s,x)=>s+(x.amount||0),0);
     const dComb = expenses.filter(x=>(x.date||isoDateFromTs(x.ts))===dIso&&x.category==='combustivel').reduce((s,x)=>s+(x.amount||0),0);
     const dVar  = expenses.filter(x=>(x.date||isoDateFromTs(x.ts))===dIso&&x.category!=='combustivel').reduce((s,x)=>s+(x.amount||0),0);
-    const dDesp = dComb + ivaAmount(dTVDE) + comissaoAmount(dTVDE) + dVar;
+    const dDesp = dComb + impostosDe(items.filter(x=>x.date===dIso)).iva + impostosDe(items.filter(x=>x.date===dIso)).com + dVar;
     dayLabels.push(new Date(d.getFullYear(),d.getMonth(),d.getDate()).toLocaleDateString(LOCALE(),{weekday:'narrow'}));
     dayDespesas.push(Math.max(0, dDesp));
     dayGanhos.push(Math.max(0, dTVDE + dPart));
@@ -7423,8 +7525,8 @@ function categoriasDespesa(keys){
       add('fixa:' + b.id, '📌 ' + b.name, billMesTotal(e, mKey, b), corExtra(j));
     });
     const apps = e.earnings.filter(x => isTvdePlatform(x.platform)).reduce((s, x) => s + (x.amount || 0), 0);
-    add('iva', 'IVA', ivaAmount(apps), corExtra(100));
-    add('comissao', 'Comissão da plataforma', comissaoAmount(apps), corExtra(101));
+    add('iva', 'IVA', impostosDe(e.earnings).iva, corExtra(100));
+    add('comissao', 'Comissão da plataforma', impostosDe(e.earnings).com, corExtra(101));
   });
   // Cada fatia tem uma cor própria (paleta de 16), atribuída pela ordem das fatias.
   return Object.keys(tot).map(k => ({ label: tot[k].label, value: tot[k].value }))
@@ -7451,10 +7553,10 @@ function renderStatsMonth(){
   const bruto         = brutoTVDE + brutoPart;
   const combMes       = entry.variableExpenses.filter(e=>e.category==='combustivel').reduce((s,e)=>s+(e.amount||0),0);
   const varOtherMes   = entry.variableExpenses.filter(e=>e.category!=='combustivel').reduce((s,e)=>s+(e.amount||0),0);
-  const iva           = ivaAmount(brutoTVDE);
-  const ivaVal        = ivaRate();
-  const com           = comissaoAmount(brutoTVDE);
-  const comVal        = comissaoRate();
+  const iva           = impostosDe(entry.earnings).iva;
+  const ivaVal        = pctEf(iva, brutoTVDE);
+  const com           = impostosDe(entry.earnings).com;
+  const comVal        = pctEf(com, brutoTVDE);
   const liquidoTVDE   = (brutoTVDE - iva - com) - combMes;
   const liquido       = liquidoTVDE + brutoPart;
   const fixasMes      = totalFixedBills(entry);
@@ -7477,12 +7579,12 @@ function renderStatsMonth(){
   }
   let html = heroValorHTML(`${tr('lucro_de')} ${monthNameYear}`, lucroMes, tr('depois_taxas'), lucroMes < 0 ? 'var(--terracotta)' : null);
   if(profile.goalsEnabled){
-    // Sem meta mensal definida, a meta mínima passa a ser as despesas fixas
-    // do mês — cobrir os custos fixos é o objetivo mais básico possível.
-    const emBrutoM = goalBase() === 'bruto';
-    const minMensal = emBrutoM ? (profile.monthlyMin || 0) : (profile.monthlyMin > 0 ? profile.monthlyMin : fixasMes);
-    html += goalProgressHTML(emBrutoM ? bruto : lucroMes, minMensal, profile.monthlyGoal,
-      tr(emBrutoM ? 'meta_mensal_bruto' : 'meta_mensal'));
+    // Lucro mensal: sem meta alvo, o mínimo são as despesas fixas do mês.
+    const minMensal = profile.monthlyMin > 0 ? profile.monthlyMin : fixasMes;
+    html += goalProgressHTML(lucroMes, minMensal, profile.monthlyGoal, tr('meta_mensal'));
+  }
+  if(profile.grossGoalsEnabled){
+    html += goalProgressHTML(bruto, 0, profile.grossMonthlyGoal, tr('meta_mensal_bruto'));
   }
   html += `
   <div class="chart-box" style="margin-bottom:14px;">
@@ -7560,8 +7662,8 @@ function renderStatsMonth(){
   const weekLabels  = Array.from({length:nWeeks}, (_,i) => `${tr('sem')}. ${i+1}`);
   const weekGanhos  = weekApps.map((a,i) => Math.max(0, a + weekPart[i]));
   const weekDespesas = weekApps.map((a,i) => {
-    const iva = ivaAmount(a);
-    const com = comissaoAmount(a);
+    const iva = impostosDe(entry.earnings.filter(e=>weekOfMonthFromDateStr(e.date)===i+1)).iva;
+    const com = impostosDe(entry.earnings.filter(e=>weekOfMonthFromDateStr(e.date)===i+1)).com;
     return weekComb[i] + iva + com + weekFixed[i] + weekVar[i];
   });
   html += chartBoxWrap(tr('gan_vs_desp_semana'), tr('legenda_fixas'), groupedBarSVG(weekLabels, [
@@ -7572,7 +7674,7 @@ function renderStatsMonth(){
   // Mensal + semanais lado a lado: lucro de cada semana, depois as despesas
   // mensais (que não pertencem a nenhuma semana), e o lucro do mês.
   const weekLucroRows = weekApps.map((a,i) => {
-    const liq = (a - ivaAmount(a) - comissaoAmount(a)) - weekComb[i] + weekPart[i];
+    const liq = (a - impostosDe(entry.earnings.filter(e=>weekOfMonthFromDateStr(e.date)===i+1)).iva - impostosDe(entry.earnings.filter(e=>weekOfMonthFromDateStr(e.date)===i+1)).com) - weekComb[i] + weekPart[i];
     const lucroSem = liq - weekFixed[i] - weekVar[i];
     return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;"><span>${weekLabels[i]}</span><span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:${lucroSem<0?'var(--terracotta)':'inherit'};">${fmt(lucroSem)}</span></div>`;
   }).join('');
@@ -7587,7 +7689,7 @@ function renderStatsMonth(){
       const apps = e.earnings.filter(x=>isTvdePlatform(x.platform)).reduce((s,x)=>s+(x.amount||0),0);
       const comb = e.variableExpenses.filter(x=>x.category==='combustivel').reduce((s,x)=>s+(x.amount||0),0);
       const varO = e.variableExpenses.filter(x=>x.category!=='combustivel').reduce((s,x)=>s+(x.amount||0),0);
-      return comb + ivaAmount(apps) + comissaoAmount(apps) + fixasAteHoje(e, k) + varO;
+      return comb + impostosDe(e.earnings).iva + impostosDe(e.earnings).com + fixasAteHoje(e, k) + varO;
     });
     const ganhosVals = monthKeys.map(k => {
       const e = ensureMonthEntry(k);
@@ -7608,7 +7710,7 @@ function renderStatsMonth(){
   const categoryItems = categoriasDespesa([currentMonthKey]);
   if(categoryItems.length){ html += chartBoxWrap(tr('despesas_categoria'), tr('resumo_mes'), horizontalBarsHTML(categoryItems)); html += chartBoxWrap(tr('despesas_distrib'), tr('resumo_mes'), pieSVG(categoryItems)); }
   const fatiasLucro = weekApps.map((a,i) => {
-    const liq = (a - ivaAmount(a) - comissaoAmount(a)) - weekComb[i] + weekPart[i];
+    const liq = (a - impostosDe(entry.earnings.filter(e=>weekOfMonthFromDateStr(e.date)===i+1)).iva - impostosDe(entry.earnings.filter(e=>weekOfMonthFromDateStr(e.date)===i+1)).com) - weekComb[i] + weekPart[i];
     return { label: weekLabels[i], value: Math.max(0, liq - weekFixed[i] - weekVar[i]) };
   }).filter(f => f.value > 0).map((f,i) => ({ ...f, color: PALETA_PIZZA[i % PALETA_PIZZA.length] }));
   if(fatiasLucro.length){ html += chartBoxWrap(tr('lucro_distrib'), tr('lucro_por_semana'), pieSVG(fatiasLucro)); }
@@ -7647,10 +7749,10 @@ function renderStatsYear(){
   });
   const brutoTVDE = totalUber + totalBolt + taxedAno;
   const brutoPart = totalPart + totalOut + totalCustomAno;
-  const ivaVal    = ivaRate();
-  const comVal    = comissaoRate();
-  const iva       = ivaAmount(brutoTVDE);
-  const com       = comissaoAmount(brutoTVDE);
+  const ivaVal    = pctEf(impostosDe(entries.flatMap(e=>e.earnings)).iva, brutoTVDE);
+  const comVal    = pctEf(impostosDe(entries.flatMap(e=>e.earnings)).com, brutoTVDE);
+  const iva       = impostosDe(entries.flatMap(e=>e.earnings)).iva;
+  const com       = impostosDe(entries.flatMap(e=>e.earnings)).com;
   const liquidoTVDE = (brutoTVDE - iva - com) - combAno;
   const liquido     = liquidoTVDE + brutoPart;
   const lucroAno    = liquido - fixasAno - varOtherAno;
@@ -7723,7 +7825,7 @@ function renderStatsYear(){
     const apps = e.earnings.filter(x=>isTvdePlatform(x.platform)).reduce((s,x)=>s+(x.amount||0),0);
     const comb = e.variableExpenses.filter(x=>x.category==='combustivel').reduce((s,x)=>s+(x.amount||0),0);
     const varO = e.variableExpenses.filter(x=>x.category!=='combustivel').reduce((s,x)=>s+(x.amount||0),0);
-    return comb + ivaAmount(apps) + comissaoAmount(apps) + fixasAteHoje(e, monthKeysInYear[idx]) + varO;
+    return comb + impostosDe(e.earnings).iva + impostosDe(e.earnings).com + fixasAteHoje(e, monthKeysInYear[idx]) + varO;
   });
   html += chartBoxWrap(tr('gan_vs_desp_mes'), tr('legenda'), groupedBarSVG(monthLabels, [
     { name:'Ganhos',   color:'#3E6650', values: monthGanhos },
@@ -7754,7 +7856,7 @@ function renderStatsBasic(){
   const comb = combustivelAmount(entry.variableExpenses);
   const varOther = entry.variableExpenses.filter(e => e.category !== 'combustivel').reduce((s,e) => s + (e.amount||0), 0);
   const fixas = totalFixedBills(entry);
-  const iva = ivaAmount(apps), com = comissaoAmount(apps);
+  const iva = impostosDe(entry.earnings).iva, com = impostosDe(entry.earnings).com;
   const liquido = (apps - iva - com) - comb + part;
   const lucro = liquido - fixas - varOther;
   document.getElementById('statsContent').innerHTML = `
@@ -7791,12 +7893,12 @@ function changeLucroDayWeek(delta){
   renderLucro();
 }
 
-function lucroBreakdownHTML(apps, comb, part, fixas, varOther, km, hours, context){
+function lucroBreakdownHTML(apps, comb, part, fixas, varOther, km, hours, context, imp){
   if(!showKm()) km = 0;
-  const iva      = ivaAmount(apps);
-  const ivaVal   = ivaRate();
-  const com      = comissaoAmount(apps);
-  const comVal   = comissaoRate();
+  const iva      = imp.iva;
+  const ivaVal   = pctEf(imp.iva, apps);
+  const com      = imp.com;
+  const comVal   = pctEf(imp.com, apps);
   const liquido  = (apps - iva - com) - comb + part;
   const variaveis = varOther;
   const lucro    = liquido - fixas - variaveis;
@@ -7807,7 +7909,7 @@ function lucroBreakdownHTML(apps, comb, part, fixas, varOther, km, hours, contex
   const comLabel = ivaVal > 0 && comVal > 0 ? ' ' + tr('apos_iva_comissao') : ivaVal > 0 ? ' ' + tr('apos_iva') : comVal > 0 ? ' ' + tr('apos_comissao') : '';
   let html = `
     <div style="background:${heroColor};border-radius:var(--r-xl);padding:22px 20px 18px;color:#fff;margin-bottom:18px;box-shadow:var(--shadow-md);">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;opacity:0.75;margin-bottom:6px;">${context} · ${tr('lucro_liquido')}${comLabel}</div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;opacity:0.75;margin-bottom:6px;">${context} · ${tr('lucro_liquido')}</div>
       <div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:32px;letter-spacing:-0.02em;margin-bottom:2px;">${fmt(lucro)}</div>
       ${km > 0 ? `<div style="font-size:12px;opacity:0.8;margin-top:4px;">${lucroKm !== null ? fmt(lucroKm) + '/km' : ''} ${lucroHora !== null ? '· ' + fmt(lucroHora) + '/h' : ''}</div>` : ''}
     </div>`;
@@ -7863,7 +7965,7 @@ function renderLucroDay(){
   const dComb    = combustivelAmount(expenses);
   const dVarOther = expenses.filter(e=>e.category!=='combustivel').reduce((s,e)=>s+(e.amount||0),0);
   const km = sumKm(items), hours = sumHours(items);
-  let html = lucroBreakdownHTML(dApps, dComb, dPart, 0, dVarOther, km, hours, isToday ? tr('hoje') : dayMonthLabel(lucroRefDate));
+  let html = lucroBreakdownHTML(dApps, dComb, dPart, 0, dVarOther, km, hours, isToday ? tr('hoje') : dayMonthLabel(lucroRefDate), impostosDe(items));
   if(expenses.length > 0){
     html += `<div class="chart-box"><div class="chart-box-title">${tr('m_despesas_dia')}</div><div class="chart-box-sub">Registadas em ${isToday?'hoje':dayMonthLabel(lucroRefDate)}</div>`;
     html += expenses.map(exp => {
@@ -7899,7 +8001,7 @@ function renderLucroWeek(){
   // Despesas fixas diárias/semanais desta semana, pelo valor real (sem
   // ratear despesas mensais) — ver weeklyFixedBills().
   const wFixas = weeklyFixedBills(start);
-  let html = lucroBreakdownHTML(wApps, wComb, wPart, wFixas, wVarOther, km, hours, tr('esta_semana'));
+  let html = lucroBreakdownHTML(wApps, wComb, wPart, wFixas, wVarOther, km, hours, tr('esta_semana'), impostosDe(items));
 
   const dayLabels=[], lucroVals=[];
   for(let i=0;i<7;i++){
@@ -7911,7 +8013,11 @@ function renderLucroWeek(){
     const dp = dayItems.filter(e=>!isTvdePlatform(e.platform)).reduce((s,e)=>s+(e.amount||0),0);
     const dc = dayExp.filter(e=>e.category==='combustivel').reduce((s,e)=>s+(e.amount||0),0);
     const dv = dayExp.filter(e=>e.category!=='combustivel').reduce((s,e)=>s+(e.amount||0),0);
-    const dl = (db - dc - ivaAmount(db - dc)) + dp - dv;
+    // Mesma regra da aba Lucro: IVA e comissão sobre o bruto TVDE do dia; combustível e outras despesas do dia; fixas diárias só nos dias com despesa lançada.
+    const dm = monthKeyFor(d);
+    const dEntry = ensureMonthEntry(dm);
+    const dFixasDia = expenseRecordDays(dEntry).has(dIso) ? dailyBillsPerDay(dEntry, dm) : 0;
+    const dl = (db - dc - impostosDe(dayItems).iva - impostosDe(dayItems).com) + dp - dv - dFixasDia;
     dayLabels.push(weekdayLabel(d));
     lucroVals.push(Math.max(0, dl));
   }
@@ -7933,7 +8039,7 @@ function renderLucroMonth(){
   const fixas    = totalFixedBills(entry);
   const km       = totalKm(entry);
   const hours    = entry.earnings.reduce((s,e)=>s+(e.hours||0),0);
-  let html = lucroBreakdownHTML(mApps, mComb, mPart, fixas, mVarOther, km, hours, monthLabelFor(currentMonthKey));
+  let html = lucroBreakdownHTML(mApps, mComb, mPart, fixas, mVarOther, km, hours, monthLabelFor(currentMonthKey), impostosDe(entry.earnings));
 
   const nWeeks = weeksInMonth(currentMonthKey);
   const weekLabels = Array.from({length:nWeeks},(_,i)=>`${tr('sem')}.${i+1}`);
@@ -7953,7 +8059,7 @@ function renderLucroMonth(){
     else wkVar[w]+=(e.amount||0);
   });
   const weekLucro = wkApps.map((a,i) => {
-    const liq = (a - ivaAmount(a) - comissaoAmount(a)) - wkComb[i] + wkPart[i];
+    const liq = (a - impostosDe(entry.earnings.filter(e=>weekOfMonthFromDateStr(e.date)===i+1)).iva - impostosDe(entry.earnings.filter(e=>weekOfMonthFromDateStr(e.date)===i+1)).com) - wkComb[i] + wkPart[i];
     return Math.max(0, liq - weekBucketFixedBills(currentMonthKey, i) - wkVar[i]);
   });
   html += chartBoxWrap(tr('lucro_por_semana'), tr('sem_fixas_mensais'), groupedBarSVG(weekLabels, [{ name:'Lucro', color:'#3E6650', values: weekLucro }]));
@@ -7967,7 +8073,7 @@ function renderLucroMonth(){
       const part = e.earnings.filter(x=>!isTvdePlatform(x.platform)).reduce((s,x)=>s+(x.amount||0),0);
       const comb = e.variableExpenses.filter(x=>x.category==='combustivel').reduce((s,x)=>s+(x.amount||0),0);
       const varO = e.variableExpenses.filter(x=>x.category!=='combustivel').reduce((s,x)=>s+(x.amount||0),0);
-      const liq  = (apps - ivaAmount(apps) - comissaoAmount(apps)) - comb + part;
+      const liq  = (apps - impostosDe(e.earnings).iva - impostosDe(e.earnings).com) - comb + part;
       return Math.max(0, liq - fixasAteHoje(e, k) - varO);
     });
     html += chartBoxWrap(tr('evolucao_lucro'), tr('lucro_ultimos_meses'), groupedBarSVG(mLabels, [{ name:'Lucro', color:'#3E6650', values: mLucros }]));
@@ -8110,8 +8216,6 @@ const FEATURE_DEFAULTS = {
   showTurno: () => true,
   showKm: () => false,
   customPlatformsEnabled: () => (profile.customPlatforms || []).length > 0,
-  ivaEnabled: () => (parseFloat(profile.ivaRate) || 0) > 0,
-  comissaoEnabled: () => (parseFloat(profile.comissaoRate) || 0) > 0,
   dailySummaryEnabled: () => true
 };
 function featureOn(flag){
@@ -8120,8 +8224,6 @@ function featureOn(flag){
 function showTurno(){ return featureOn('showTurno'); }
 function showKm(){ return featureOn('showKm'); }
 function customPlatformsOn(){ return featureOn('customPlatformsEnabled'); }
-function ivaOn(){ return featureOn('ivaEnabled'); }
-function comissaoOn(){ return featureOn('comissaoEnabled'); }
 async function toggleFeature(flag){
   if(readOnlyGuard()) return;
   profile[flag] = !featureOn(flag);
@@ -8605,9 +8707,9 @@ function renderEarningsCardsAndSummary(items, fixedTotal, expenses){
   const part      = totalPart + totalOut + totalCustom;
   const comb      = (expenses && Array.isArray(expenses)) ? combustivelAmount(expenses) : 0;
   const varOther  = (expenses && Array.isArray(expenses)) ? expenses.filter(e=>e.category!=='combustivel').reduce((s,e)=>s+(e.amount||0),0) : 0;
-  const iva       = ivaAmount(apps);
-  const ivaRateVal = ivaRate();
-  const com = comissaoAmount(apps);
+  const iva       = impostosDe(items).iva;
+  const ivaRateVal = pctEf(iva, apps);
+  const com = impostosDe(items).com;
   const liquido   = (apps - iva - com) - comb + part;
   const saldo     = liquido - fixedTotal - varOther;
 
@@ -8627,7 +8729,7 @@ function renderEarningsCardsAndSummary(items, fixedTotal, expenses){
   document.getElementById('earningsPlatformCards').innerHTML = cardsHtml;
   document.getElementById('earningsKmHint').textContent = '';
 
-  const comRateVal = comissaoRate();
+  const comRateVal = pctEf(com, apps);
   let summaryHtml = `<div class="ms-row" style="opacity:0.85;"><div class="ms-label">${tr('bruto_apps')}</div><div class="ms-value">${fmt(apps)}</div></div>`;
   if(ivaRateVal > 0) summaryHtml += `<div class="ms-row"><div class="ms-label">IVA (${ivaRateVal}%)</div><div class="ms-value">− ${fmt(iva)}</div></div>`;
   if(comRateVal > 0) summaryHtml += `<div class="ms-row"><div class="ms-label">Comissão (${comRateVal}%)</div><div class="ms-value">− ${fmt(com)}</div></div>`;
@@ -8683,7 +8785,7 @@ function renderGanhosWeek(){
   }
   document.getElementById('incomeSection').innerHTML = dayRows +
     `<div class="add-dashed-btn" style="border-style:solid;margin-top: 20px;" onclick="openAddIncomeSheet()">${tr('m_add_semana')}</div>`;
-  renderEarningsCardsAndSummary(items, 0, variableExpensesInRange(startIso, endIso));
+  renderEarningsCardsAndSummary(items, weeklyFixedBills(start), variableExpensesInRange(startIso, endIso));
 }
 function toggleGanhosEmptyState(hasItems){
   document.getElementById('noIncomeState').style.display = hasItems ? 'none' : 'block';
@@ -9244,7 +9346,9 @@ async function unpayBill(billId){
 async function updateBillAmount(billId, value){
   if(readOnlyGuard()) return;
   const entry = ensureMonthEntry(currentMonthKey);
-  entry.billOverrides[billId] = parseFloat(value) || 0;
+  const novo = parseFloat(value);
+  if(!isFinite(novo) || novo < 0){ showToast(tr('valor_invalido')); renderDespesas(); return; }
+  entry.billOverrides[billId] = novo;
   await persistMonthData(); renderDespesas();
 }
 // Muda como uma despesa fixa MENSAL aparece nas visões por semana: não
@@ -9526,14 +9630,14 @@ function renderMonthSummary(entry){
   const part      = entry.earnings.filter(e=>!isTvdePlatform(e.platform)).reduce((s,e)=>s+(e.amount||0),0);
   const ganhos    = apps + part;
   const comb      = entry.variableExpenses.filter(e=>e.category==='combustivel').reduce((s,e)=>s+(e.amount||0),0);
-  const iva       = ivaAmount(apps);
+  const iva       = impostosDe(entry.earnings).iva;
   const fixas     = totalFixedBills(entry);
   const varOther  = entry.variableExpenses.filter(e=>e.category!=='combustivel').reduce((s,e)=>s+(e.amount||0),0);
-  const com      = comissaoAmount(apps);
-  const comRateVal = comissaoRate();
+  const com      = impostosDe(entry.earnings).com;
+  const comRateVal = pctEf(com, apps);
   const liquido  = (apps - iva - com) - comb + part;
   const lucro    = liquido - fixas - varOther;
-  const ivaRateVal = ivaRate();
+  const ivaRateVal = pctEf(iva, apps);
   let html = `
     <div class="ms-row" style="opacity:0.85;"><div class="ms-label">${tr('bruto_apps')}</div><div class="ms-value">${fmt(apps)}</div></div>`;
   if(ivaRateVal > 0){ html += `<div class="ms-row"><div class="ms-label">IVA (${ivaRateVal}%)</div><div class="ms-value">− ${fmt(iva)}</div></div>`; }
